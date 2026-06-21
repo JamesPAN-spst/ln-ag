@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>線性代數詳解 · 本期要目</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Noto+Serif+SC:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   首页 · 纯正报纸版（样板）
+   只覆盖首页相关选择器；用 .paper-sheet 前缀压过 style.css 的四层
+   ============================================================ */
+:root{
+  --np-ink:#241c10;        /* 主油墨 */
+  --np-soft:#5b4d33;       /* 淡墨 */
+  --np-rule:#332915;       /* 花线 */
+  --np-stamp:#7d3b2e;      /* 红印（点缀，仅用于"详"与编者按） */
+  --serif-cn:"Noto Serif SC","Songti SC","SimSun",serif;
+  --serif-disp:"Playfair Display","Old Standard TT","Songti SC",serif;
+  --serif-lat:"Old Standard TT","Playfair Display",serif;
+}
+/* 全局：衬线/宋体替换无衬线，去掉网格底（纸纹由 .paper-sheet 提供） */
+.paper-sheet, .paper-sheet p, .paper-sheet span, .paper-sheet a, .paper-sheet div{
+  font-family:var(--serif-cn);
+  color:var(--np-ink);
+}
+.paper-sheet{ text-rendering:optimizeLegibility; }
+
+/* 保留旋转色块（::before）；隐藏 08/∞ 角标（::after）与进度条 */
+.paper-sheet .portal-hero::after{ content:none!important; display:none!important; }
+#progress{ display:none!important; }
+/* 纸张高度贴合内容，去掉底部大片留白（露出桌面格栅即可） */
+.paper-sheet{ min-height:0!important; }
+
+/* 通用花线 / 装饰 */
+.np-thick{border:none;border-top:3px solid var(--np-rule);margin:0}
+.np-double{border:none;border-top:3px double var(--np-rule);margin:0}
+.np-hair{border:none;border-top:1px solid var(--np-rule);margin:0}
+.np-orn{font-family:var(--serif-disp);text-align:center;color:var(--np-soft);letter-spacing:.5em;font-size:15px;margin:18px 0}
+.smallcaps{font-family:var(--serif-lat);text-transform:uppercase;letter-spacing:.2em;font-size:11.5px;color:var(--np-soft)}
+
+/* ===== 报头 ===== */
+.paper-sheet .portal-hero{
+  position:relative!important;
+  background:transparent!important;border:none!important;
+  padding:30px 0 16px!important;overflow:visible!important;
+}
+/* 编辑式色块：透明的格栅方块轮廓，藏在报头之后（不填色，避免出戏） */
+.paper-sheet .portal-hero::before{
+  content:""!important;display:block!important;position:absolute;z-index:0;
+  right:8px;top:14px;width:min(32vw,280px);height:min(18vw,150px);
+  background-color:transparent;
+  background-image:
+    linear-gradient(rgba(38,28,12,.40) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(38,28,12,.40) 1px,transparent 1px);
+  background-size:18px 18px;
+  border:2px solid rgba(38,28,12,.68);
+  transform:rotate(-5deg);
+}
+.paper-sheet .portal-hero .inner{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding-inline:clamp(20px,4vw,52px)}
+.np-eyebrow{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:6px}
+.nameplate{
+  font-family:var(--serif-cn);font-weight:900;text-align:center;
+  font-size:clamp(46px,9.5vw,118px);line-height:.98;letter-spacing:.06em;
+  margin:8px 0 2px;color:var(--np-ink);
+}
+.nameplate .fr{
+  display:block;font-family:var(--serif-disp);font-style:italic;font-weight:700;
+  font-size:.2em;letter-spacing:.05em;color:var(--np-soft);margin-top:.45em;
+}
+.np-subtitle{text-align:center;font-family:var(--serif-cn);font-size:clamp(14px,1.8vw,17px);
+  letter-spacing:.32em;color:var(--np-soft);margin:4px 0 10px;font-weight:400}
+.np-folio{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 16px;
+  padding:8px 2px;font-family:var(--serif-lat);font-size:12.5px;letter-spacing:.05em;color:var(--np-ink)}
+.np-folio .ctr{font-family:var(--serif-disp);font-weight:700;letter-spacing:.16em;text-transform:uppercase;font-size:13px}
+.np-folio b{font-weight:700}
+
+/* ===== 主体 ===== */
+.paper-sheet .wrap{
+  max-width:1180px!important;margin:0 auto!important;
+  padding:8px clamp(20px,4vw,52px) 70px!important;background:transparent!important;
+}
+
+/* 导言（三栏铅字） */
+.np-lead{margin:14px 0 6px}
+.np-lead .np-kicker{text-align:center;margin:0 0 10px}
+.np-lead .np-kicker b{font-family:var(--serif-disp);font-weight:700;text-transform:uppercase;letter-spacing:.16em;font-size:14px}
+.np-lead-body{column-count:3;column-gap:28px;column-rule:1px solid var(--np-rule);
+  text-align:justify;hyphens:auto;font-size:14px;line-height:1.66}
+.np-lead-body p{margin:0 0 .55em;text-indent:1.6em}
+.np-lead-body p:first-child{text-indent:0}
+.paper-sheet .np-lead-body p:first-child::first-letter{
+  float:left;font-family:var(--serif-disp);font-weight:900;
+  font-size:4.4em;line-height:.74;padding:.04em .12em 0 0;color:var(--np-ink);
+}
+.np-lead-body b{font-weight:700}
+
+/* 栏目标题（替换粗野主义 section-h） */
+.paper-sheet .section-h{
+  display:flex!important;align-items:center;gap:16px;
+  margin:34px 0 4px!important;color:var(--np-ink)!important;
+  font-family:var(--serif-cn)!important;font-weight:900!important;
+  font-size:clamp(22px,3vw,30px)!important;letter-spacing:.02em!important;
+  text-transform:none!important;
+}
+.paper-sheet .section-h::before,
+.paper-sheet .section-h::after{content:"";height:0;flex:1;border-top:3px double var(--np-rule);background:none!important}
+.paper-sheet .section-h.first{margin-top:22px!important}
+.paper-sheet .muted-line{max-width:780px;margin:6px auto 4px;text-align:center;
+  font-family:var(--serif-cn);font-style:italic;font-size:14.5px;color:var(--np-soft)}
+.paper-sheet .legend{justify-content:center;gap:22px!important;margin:8px 0 2px!important;
+  font-family:var(--serif-lat)!important;font-size:12px!important;color:var(--np-soft)!important}
+.paper-sheet .legend span{padding:0!important;background:none!important;border:none!important;gap:7px}
+.paper-sheet .legend i{width:auto;height:auto;border:none!important;background:none!important;
+  font-family:var(--serif-disp);font-weight:700;font-style:italic}
+.paper-sheet .legend i.d{color:var(--np-stamp)}
+.paper-sheet .legend i.d::before{content:"详"}
+.paper-sheet .legend i.b::before{content:"略";color:var(--np-soft)}
+
+/* ===== 本期要目（取代卡片网格） ===== */
+.paper-sheet .grid{
+  display:grid!important;grid-template-columns:1fr 1fr!important;gap:0 30px!important;
+  margin-top:12px!important;border-top:1px solid var(--np-rule);
+}
+.paper-sheet .card{
+  position:relative!important;display:block;min-height:0!important;
+  padding:20px 6px 20px 70px!important;margin:0!important;
+  background:transparent!important;border:none!important;border-top:1px solid var(--np-rule)!important;
+  border-radius:0!important;box-shadow:none!important;opacity:1!important;
+  transform:none!important;animation:none!important;transition:background .15s!important;
+  text-decoration:none;color:var(--np-ink)!important;
+}
+/* 左侧大刊号（衬线、空心） */
+.paper-sheet .card .cnum{
+  position:absolute!important;left:4px;top:18px;float:none!important;
+  font-family:var(--serif-disp)!important;font-weight:900;font-size:54px!important;line-height:.8;
+  color:transparent!important;-webkit-text-stroke:1.4px var(--np-soft)!important;opacity:.85;
+}
+.paper-sheet .card::before{content:none!important;display:none!important}
+.paper-sheet .card h3{
+  position:relative;z-index:1;max-width:none!important;margin:0 0 3px!important;
+  font-family:var(--serif-cn)!important;font-weight:900!important;
+  font-size:clamp(20px,2.2vw,26px)!important;line-height:1.12!important;letter-spacing:.01em!important;
+}
+.paper-sheet .card .sub{
+  font-family:var(--serif-cn)!important;font-style:italic!important;
+  font-size:13px!important;color:var(--np-soft)!important;margin-bottom:9px!important;
+}
+.paper-sheet .card .kps{gap:5px 4px!important}
+.paper-sheet .card .kp{
+  padding:0!important;background:transparent!important;border:none!important;border-radius:0!important;
+  font-family:var(--serif-cn)!important;font-size:12px!important;color:var(--np-soft)!important;
+}
+.paper-sheet .card .kp::after{content:" ·";color:var(--np-rule)}
+.paper-sheet .card .kp:last-child::after{content:""}
+.paper-sheet .card .kp.d{color:var(--np-ink)!important;font-weight:600!important}
+.paper-sheet .card .kp.d::before{content:"详 ";color:var(--np-stamp);font-weight:700;font-size:10px;vertical-align:1px}
+.paper-sheet .card .go{
+  position:relative;z-index:1;margin-top:11px!important;padding:0!important;
+  background:transparent!important;color:var(--np-ink)!important;
+  font-family:var(--serif-lat)!important;font-weight:700!important;font-size:12px!important;
+  letter-spacing:.08em;text-transform:uppercase;border-bottom:1.5px solid var(--np-ink);
+}
+.paper-sheet .card:hover{background:rgba(120,90,40,.07)!important}
+.paper-sheet .card:hover .go{color:var(--np-stamp)!important;border-color:var(--np-stamp)}
+
+/* 编者按（红印启事） */
+.paper-sheet .note{
+  margin:34px 0 0!important;padding:0!important;background:transparent!important;
+  border:2px solid var(--np-rule)!important;border-radius:0!important;box-shadow:none!important;color:var(--np-ink)!important;
+}
+.paper-sheet .note .note-h{
+  background:var(--np-stamp);color:#f3e8d4;font-family:var(--serif-disp);font-weight:700;
+  text-align:center;text-transform:uppercase;letter-spacing:.18em;font-size:12px;padding:5px;
+}
+.paper-sheet .note p{padding:13px 18px!important;margin:0!important;font-size:13.5px;line-height:1.6;text-align:justify}
+.paper-sheet .note b{color:var(--np-ink)!important;font-weight:700}
+
+/* 页脚版权说明 */
+.paper-sheet footer{
+  max-width:1180px!important;margin:0 auto!important;
+  padding:22px clamp(20px,4vw,52px) 30px!important;
+  background:transparent!important;border:none!important;border-top:3px double var(--np-rule)!important;
+  color:var(--np-soft)!important;font-family:var(--serif-lat)!important;font-size:11.5px!important;
+  letter-spacing:.05em;text-align:center;
+}
+
+@media(max-width:820px){
+  .np-lead-body{column-count:2}
+  .paper-sheet .grid{grid-template-columns:1fr!important}
+}
+@media(max-width:560px){
+  .np-lead-body{column-count:1}
+  .np-eyebrow,.np-folio{justify-content:center;text-align:center}
+}
+</style>
+</head>
+<body>
+<div class="paper-sheet">
+<div id="progress"></div>
+
+<!-- ===== 报头 ===== -->
+<header class="portal-hero">
+  <div class="inner">
+    <div class="np-eyebrow">
+      <span class="smallcaps">数理新知 · 交互式详解</span>
+      <span class="smallcaps">Édition interactive</span>
+    </div>
+    <hr class="np-thick" style="margin-top:6px">
+    <h1 class="nameplate">线&thinsp;性&thinsp;代&thinsp;数&thinsp;详&thinsp;解<span class="fr">Le Journal de l'Algèbre Linéaire</span></h1>
+    <p class="np-subtitle">看 得 见 · 动 得 了 · 并 通 向 图 论</p>
+    <hr class="np-double">
+    <div class="np-folio">
+      <span><b>全 八 章</b></span>
+      <span class="ctr">本期要目 · Sommaire</span>
+      <span>三十余精讲 · 二十交互 · <b>MathJax 渲染</b></span>
+    </div>
+    <hr class="np-thick">
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ===== 导言 ===== -->
+  <section class="np-lead">
+    <p class="np-kicker"><b>— Éditorial · 编 者 导 言 —</b></p>
+    <div class="np-lead-body">
+      <p>线性代数常被当成一堆运算规则来背：消元、求逆、展开行列式。本刊反其道而行——把每一个概念都还原成<b>看得见的几何</b>与<b>动得了的实验</b>，让读者先看见它在做什么，再谈如何计算。</p>
+      <p>全册八章，自向量空间起步，历经矩阵、方程组、行列式、特征值、内积与谱定理，最终汇入图的谱理论。凡标注须精讲之知识点，皆按<b>定义 → 一步步之证明 → 工程应用（附具体实例）→ 含易错点之例题 → 可拖拽之交互实验</b>逐条展开；其余则作核心速览，串起主线，不使旁枝夺干。</p>
+      <p>所谓"通向图论"，并非虚语。第八章将见：图之连通、社群、节点之轻重、最佳之切割，俱可自某矩阵之特征值与特征向量中读出。前七章之积累，至此会师——读者初时之直觉"图论背后是线性代数"，终得全部之印证。请君按图索骥，自下方要目入。</p>
+    </div>
+  </section>
+
+  <div class="np-orn">✦ &nbsp; ✦ &nbsp; ✦</div>
+
+  <!-- ===== 要目 一 ===== -->
+  <h2 class="section-h first">基础主干 · 第一—四章</h2>
+  <p class="muted-line">向量空间、矩阵、线性方程组、行列式——所有后续内容的语言与工具。</p>
+  <div class="legend">
+    <span><i class="d"></i>＝ 精讲（含证明 / 工程 / 例题 / 实验）</span>
+    <span><i class="b"></i>＝ 核心速览</span>
+  </div>
+  <div class="grid">
+    <a class="card" href="chapter1.html">
+      <div class="cnum">1</div><h3>向量与向量空间</h3><div class="sub">坐标系、自由度与张成</div>
+      <div class="kps"><span class="kp">1.1–1.3 速览</span><span class="kp d">1.4 基与维数</span><span class="kp d">1.5 坐标变换</span></div>
+      <div class="go">阅读本章</div>
+    </a>
+    <a class="card" href="chapter2.html">
+      <div class="cnum">2</div><h3>矩阵</h3><div class="sub">线性变换的坐标表示</div>
+      <div class="kps"><span class="kp">2.1 速览</span><span class="kp d">2.2 特殊矩阵</span><span class="kp d">2.3 转置与逆</span><span class="kp d">2.4 分块矩阵</span></div>
+      <div class="go">阅读本章</div>
+    </a>
+    <a class="card" href="chapter3.html">
+      <div class="cnum">3</div><h3>线性方程组</h3><div class="sub">解的存在、唯一与结构</div>
+      <div class="kps"><span class="kp">3.1 速览</span><span class="kp d">3.2 行阶梯形</span><span class="kp d">3.3 解的存在唯一性</span><span class="kp d">3.4 零空间与列空间</span></div>
+      <div class="go">阅读本章</div>
+    </a>
+    <a class="card" href="chapter4.html">
+      <div class="cnum">4</div><h3>行列式</h3><div class="sub">体积、定向与可逆性</div>
+      <div class="kps"><span class="kp d">4.1 定义与几何</span><span class="kp">4.2 速览</span><span class="kp d">4.3 克拉默法则</span><span class="kp d">4.4 行列式与体积</span></div>
+      <div class="go">阅读本章</div>
+    </a>
+  </div>
+
+  <!-- ===== 要目 二 ===== -->
+  <h2 class="section-h">通向谱与图 · 第五—八章</h2>
+  <p class="muted-line">特征值打开"对角化"的大门，内积与谱定理给出最优结构，最后落到图论的邻接与拉普拉斯谱。</p>
+  <div class="grid">
+    <a class="card" href="chapter5.html">
+      <div class="cnum">5</div><h3>特征值与特征向量</h3><div class="sub">不变方向与对角化</div>
+      <div class="kps"><span class="kp d">5.1 定义</span><span class="kp d">5.2 特征多项式</span><span class="kp d">5.3 对角化</span><span class="kp d">5.4 相似矩阵</span></div>
+      <div class="go">阅读本章</div>
+    </a>
+    <a class="card" href="chapter6.html">
+      <div class="cnum">6</div><h3>内积空间</h3><div class="sub">长度、角度与最优逼近</div>
+      <div class="kps"><span class="kp d">6.1 内积与范数</span><span class="kp d">6.2 正交性</span><span class="kp d">6.3 Gram-Schmidt</span><span class="kp d">6.4 投影与最小二乘</span></div>
+      <div class="go">阅读本章</div>
+    </a>
+    <a class="card" href="chapter7.html">
+      <div class="cnum">7</div><h3>谱定理与矩阵分解</h3><div class="sub">对称的力量 · SVD</div>
+      <div class="kps"><span class="kp d">7.1 谱定理</span><span class="kp d">7.2 正定矩阵</span><span class="kp d">7.3 SVD</span><span class="kp d">7.4 QR 分解</span></div>
+      <div class="go">阅读本章</div>
+    </a>
+    <a class="card" href="chapter8.html">
+      <div class="cnum">8</div><h3>图论中的线性代数</h3><div class="sub">邻接 · 拉普拉斯 · 谱聚类</div>
+      <div class="kps"><span class="kp d">8.1 矩阵表示</span><span class="kp d">8.2 拉普拉斯</span><span class="kp d">8.3 谱图理论</span><span class="kp d">8.4 随机游走 / PageRank</span><span class="kp d">8.5 谱聚类</span></div>
+      <div class="go">阅读本章</div>
+    </a>
+  </div>
+
+  <!-- ===== 编者按 ===== -->
+  <div class="note">
+    <div class="note-h">Avis au lecteur · 阅 读 路 线</div>
+    <p><b>若只为理解图论背后的线代：</b>可走"专题路线"——先快速过 1.4 / 3.4（子空间），再重点读 <b>第 5 章（特征值）→ 第 7 章（谱定理）→ 第 8 章（图谱）</b>，其余按需回查。每页内有左侧知识点导航与上一章 / 下一章链接，可随时跳转。</p>
+  </div>
+
+  <div class="np-orn">⁂</div>
+</main>
+
+<footer>
+  线性代数详解 · 全张铅字精印 — Imprimé sur papier vergé · 公式由 MathJax 渲染（首次打开需联网加载）· 交互实验基于原生 Canvas，可离线运行
+</footer>
+
+<script src="assets/lab.js" defer></script>
+<div class="chop"><img src="assets/built-by-jamespan.png" alt="Built by JamesPAN · Conçu par JamesPAN"></div>
+</div>
+</body>
+</html>

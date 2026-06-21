@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第八章 图论中的线性代数 · 线性代数详解</title>
+<link rel="stylesheet" href="assets/style.css">
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)'],['$','$']],displayMath:[['\\[','\\]'],['$$','$$']]},svg:{fontCache:'global'}};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" async></script>
+<script src="assets/lab.js" defer></script>
+</head>
+<body>
+<div class="paper-sheet">
+<div id="progress"></div>
+
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" type="button" aria-label="目录" aria-controls="aside" aria-expanded="false">☰</button>
+  <a class="home" href="index.html">◂ 总目录</a>
+  <span class="here">第八章 · 图论中的线性代数</span>
+  <span class="spacer"></span>
+  <a class="chip" href="chapter7.html">◂ 上一章</a>
+  <a class="chip" href="index.html">完结 · 回总目录 ▸</a>
+</header>
+
+<div class="layout">
+<aside id="aside" aria-label="本章目录">
+  <div class="toc-title">本章知识点</div>
+  <nav id="nav">
+    <a href="#s81" class="detail">8.1 图的矩阵表示</a>
+    <a href="#s82" class="detail">8.2 拉普拉斯矩阵</a>
+    <a href="#s83" class="detail">8.3 谱图理论基础</a>
+    <a href="#s84" class="detail">8.4 随机游走与 PageRank</a>
+    <a href="#s85" class="detail">8.5 谱聚类与图划分</a>
+    <a href="#summary">本章小结</a>
+  </nav>
+</aside>
+
+<main>
+<header class="hero">
+  <canvas id="heroCanvas"></canvas>
+  <div class="inner">
+    <div class="kicker">第八章 · 终章</div>
+    <h1><em>图论</em>中的<em>线性代数</em></h1>
+    <div class="question">
+      <div class="q-label">本章要回答的问题</div>
+      <p>一张图（点 + 边）是离散的、组合的对象。可一旦把它写成矩阵，前七章所有工具——秩、特征值、谱定理、SVD——就全部砸了进来。<strong>图的连通性、社区结构、节点重要性、最佳切割，竟然都能从某个矩阵的特征值和特征向量里读出来。</strong>这就是谱图理论，也是你当初发现"图论和线代有关"的根源。</p>
+    </div>
+    <p class="lead">本章是全册的会师。我们把图编码成邻接、度、关联、拉普拉斯几个矩阵，然后用谱定理（第 7 章）读它们的特征值：最小特征值告诉你图连不连通，第二小的特征向量告诉你怎么把图切成两半，最大特征向量给出 PageRank 排名。代数与组合在这里合流——前七章不是为了考试，而是为了此刻能看懂一张图的"灵魂"。</p>
+    <div class="roadmap">
+      <span class="step"><b>编码</b>：图 → 矩阵</span><span class="arr">→</span>
+      <span class="step"><b>拉普拉斯</b>：图的"能量"算子</span><span class="arr">→</span>
+      <span class="step"><b>谱</b>：连通 / 游走 / 聚类</span>
+    </div>
+  </div>
+</header>
+
+<!-- 8.1 -->
+<section class="topic" id="s81">
+  <h2 class="kp"><span class="id">8.1</span> 图的矩阵表示：邻接、度、关联 <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">要用线性代数研究图，第一步是把"谁连着谁"翻译成矩阵。不同的矩阵从不同角度编码同一张图，而它们之间的代数关系，恰好对应图的几何事实。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>三种核心矩阵</div>
+    <div class="def">
+      <p>设图 \(G\) 有 \(n\) 个顶点、\(m\) 条边。</p>
+      <p><span class="name">邻接矩阵</span> \(A\)（\(n\times n\)）：\(A_{ij}=1\) 若 \(i,j\) 相邻，否则 0。无向图的 \(A\) <strong>对称</strong>。</p>
+      <p><span class="name">度矩阵</span> \(D\)（\(n\times n\)）：对角阵，\(D_{ii}=\deg(i)=\) 顶点 \(i\) 的度（= \(A\) 第 \(i\) 行之和）。</p>
+      <p><span class="name">关联矩阵</span> \(B\)（有向图取 \(n\times m\)）：每列对应一条边，从哪个点出取 \(-1\)、进哪个点取 \(+1\)，其余为 0。它把"边的方向"代数化。</p>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>两条关键关系</div>
+    <div class="theorem">
+      <div class="th-head">① \((A^k)_{ij}\) = 从 \(i\) 到 \(j\) 长度 \(k\) 的途径数</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li><b>\(k=1\)</b>：\(A_{ij}\) 就是"一步能不能到"，即长度 1 的途径数，基例成立。</li>
+            <li><b>归纳</b>：设 \((A^{k-1})_{i\ell}\) = 从 \(i\) 到 \(\ell\) 长度 \(k-1\) 的途径数。则 \((A^k)_{ij}=\sum_\ell(A^{k-1})_{i\ell}A_{\ell j}\)。</li>
+            <li><b>读组合意义</b>：右边把"\(i\) 走 \(k-1\) 步到某个中间点 \(\ell\)，再走 1 步到 \(j\)"的所有方式相加——正是长度 \(k\) 的途径总数。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p>一个纯组合计数问题，被矩阵乘法一口吞下；配合第 5 章对角化，\(A^k\) 还能用特征值快速估计网络的长期连通行为。</p>
+      </div>
+    </div>
+    <div class="theorem">
+      <div class="th-head">② 关联矩阵与拉普拉斯：\(BB^\top=L\)</div>
+      <div class="th-body">
+        <div class="proof">
+          <p>对有向图的关联矩阵 \(B\)，直接计算 \(BB^\top\) 的元素：对角元 \((BB^\top)_{ii}=\sum_e B_{ie}^2=\deg(i)\)（每条与 \(i\) 关联的边贡献一个 \((\pm1)^2=1\)）；非对角元 \((BB^\top)_{ij}=\sum_e B_{ie}B_{je}\)，只有同时连 \(i,j\) 的那条边贡献 \((+1)(-1)=-1\)，故 \(=-A_{ij}\)。合起来 \(BB^\top=D-A=L\)（下一节的拉普拉斯）。<span class="qed">∎</span></p>
+        </div>
+        <p class="hint">这个等式是本章的枢纽：它把"边的关联结构"\(B\) 和"顶点的拉普拉斯"\(L\) 焊在一起。由 \(L=BB^\top\) 立刻知道 \(L\) <strong>半正定</strong>（形如 \(BB^\top\)，第 7.2 节），也把第 3 章"关联矩阵的零空间 = 圈空间"接到了谱上。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <div class="case">
+        <div class="case-h">① 社交 / 网页网络：邻接矩阵就是数据本身</div>
+        <div class="flow">关注/链接关系 → 邻接矩阵 A → 矩阵运算 = 网络分析</div>
+        <p>社交网络的"谁关注谁"、网页的"谁链接谁"、论文的"谁引用谁"，存进计算机就是一个（常常极稀疏的）邻接矩阵。"共同好友数"= \((A^2)_{ij}\)、"三角形计数"= \(\operatorname{tr}(A^3)/6\)、可达性 = \(A^k\) 是否非零——图分析的底层操作全是邻接矩阵的代数运算。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② 关联矩阵 = 电路 / 流网络的"基尔霍夫机器"</div>
+        <div class="flow">关联矩阵 B → KCL: Bi=0（节点守恒），KVL: v=Bᵀφ（电位差）</div>
+        <p>第 3.4 节我们已见：电路的电流满足 \(Bi=\mathbf 0\)（基尔霍夫电流定律 = 关联矩阵零空间），电压满足 \(v=B^\top\phi\)。交通流、供水管网、资金流动的"守恒约束"都用关联矩阵表达。整个网络流理论的线性代数骨架，就是这一个 \(B\)。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 稀疏存储：百万节点的图为何还能算</div>
+        <div class="flow">邻接矩阵极稀疏 → 只存非零项（CSR 格式）→ 稀疏矩阵-向量乘 O(m)</div>
+        <p>真实网络的邻接矩阵绝大多数元素是 0（每人只认识有限的人）。工程上用稀疏格式只存非零项，矩阵-向量乘的代价从 \(O(n^2)\) 降到 \(O(m)\)（边数）。正因如此，PageRank 这类"反复做稀疏矩阵-向量乘"的算法才能在几十亿节点的网络上跑起来——稀疏性 + 幂迭代是大图计算的命脉。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>从图写邻接与度矩阵<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>路径图 \(1-2-3\)（两条边）。写出 \(A,D\)，并用 \(A^2\) 求顶点 1 到 3 长度 2 的途径数。</p>
+          <div class="think">思考过程</div>
+          <p>\(A=\begin{pmatrix}0&amp;1&amp;0\\1&amp;0&amp;1\\0&amp;1&amp;0\end{pmatrix},\ D=\operatorname{diag}(1,2,1)\)。\(A^2=\begin{pmatrix}1&amp;0&amp;1\\0&amp;2&amp;0\\1&amp;0&amp;1\end{pmatrix}\)，故 \((A^2)_{13}=1\)：从 1 到 3 长度 2 的途径恰有 1 条（\(1\to2\to3\)）。\((A^2)_{11}=1\) 表示 \(1\to2\to1\) 这条"来回"途径。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>"途径（walk）"允许重复顶点和边，所以 \((A^2)_{ii}=\deg(i)\)（来回走）一般非零，别误以为对角线该是 0。途径 ≠ 路径（path，不重复点），\(A^k\) 数的是途径。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>验证 BBᵀ = L<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>三角形图（顶点 1,2,3 两两相连），有向关联矩阵 \(B=\begin{pmatrix}-1&amp;0&amp;1\\1&amp;-1&amp;0\\0&amp;1&amp;-1\end{pmatrix}\)。验证 \(BB^\top=L=D-A\)。</p>
+          <div class="think">思考过程</div>
+          <p>\(BB^\top\)：对角元 = 每行 \(\pm1\) 的平方和 = 2（每个顶点度为 2）；非对角元 \((BB^\top)_{12}=(-1)(1)+0+0\cdot1=-1\)，同理其它非对角元都是 \(-1\)。故 \(BB^\top=\begin{pmatrix}2&amp;-1&amp;-1\\-1&amp;2&amp;-1\\-1&amp;-1&amp;2\end{pmatrix}\)。另一边 \(D=2I,\ A=\left(\begin{smallmatrix}0&amp;1&amp;1\\1&amp;0&amp;1\\1&amp;1&amp;0\end{smallmatrix}\right)\)，\(D-A\) 完全相同 ✓。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>是 \(BB^\top\)（\(n\times n\)）等于 \(L\)，不是 \(B^\top B\)（\(m\times m\)，那是"边拉普拉斯"，含义不同）。无向图给边任意定一个方向都行，最终 \(BB^\top\) 与方向选择无关——因为 \((\pm1)^2\) 和 \((+1)(-1)\) 都不依赖具体定向。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>用迹数三角形<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>说明无向图中三角形（3-环）的个数为 \(\tfrac16\operatorname{tr}(A^3)\)，并对三角形图验证。</p>
+          <div class="think">思考过程</div>
+          <p>\((A^3)_{ii}\) = 从 \(i\) 出发长度 3 回到 \(i\) 的途径数 = 经过两个邻居绕一个三角形的方式数。每个含 \(i\) 的三角形被数了 2 次（两个方向），\(\operatorname{tr}(A^3)=\sum_i(A^3)_{ii}\) 把每个三角形数了 \(3\times2=6\) 次（3 个顶点 ×2 方向）。故三角形数 = \(\tfrac16\operatorname{tr}(A^3)\)。对三角形图：\(A^3\) 的对角元各为 2，\(\operatorname{tr}=6\)，三角形数 \(=1\) ✓。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>系数 \(\tfrac16\) 来自"每个三角形被重复计数 6 次"（3 起点 ×2 方向）。换成数其它子结构时重复倍数不同，不能套用 6。理解"为什么是 6"比记住公式更重要。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>无向图邻接矩阵 \(A\) 的第 \(i\) 行元素之和等于？</p>
+    <div class="opt">A. 顶点总数 \(n\)　　B. 顶点 \(i\) 的度 \(\deg(i)\)　　C. 边数 \(m\)　　D. 总是 1</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>B。</b>第 \(i\) 行的 1 的个数 = 与 \(i\) 相邻的顶点数 = 度。这正是度矩阵 \(D_{ii}\) 的来源。C 错（所有行和之和 = \(2m\)，单行不是 \(m\)）；A、D 是无关干扰。"行和 = 度"是连接邻接矩阵与度矩阵、进而拉普拉斯的基本事实。</div>
+    </details>
+  </div>
+</section>
+
+<!-- 8.2 -->
+<section class="topic" id="s82">
+  <h2 class="kp"><span class="id">8.2</span> 拉普拉斯矩阵及其谱 <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">如果整个谱图理论只能留一个矩阵，那一定是<strong>拉普拉斯矩阵 \(L=D-A\)</strong>。它对称、半正定，它的二次型恰好度量"图上信号的不光滑程度"，它的特征值从小到大依次揭示连通性、社区结构与扩散速度。它是离散世界里的"拉普拉斯算子"。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>定义</div>
+    <div class="def">
+      <p><span class="name">（组合）拉普拉斯矩阵</span> \(L=D-A\)：对角元是度，非对角元 \(-A_{ij}\)。它是对称半正定矩阵，每行（每列）元素之和为 0。</p>
+      <p>常用的还有<span class="name">归一化拉普拉斯</span> \(\mathcal L=I-D^{-1/2}AD^{-1/2}\)，谱被规整到 \([0,2]\)，在度不均的图上更稳健。</p>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>拉普拉斯的灵魂等式与连通性定理</div>
+    <div class="theorem">
+      <div class="th-head">① 二次型 = 边上差的平方和（一眼看出半正定）</div>
+      <div class="th-body">
+        <p>对任意"顶点信号" \(x\in\mathbb R^n\)，</p>
+        \[x^\top L x=\sum_{(i,j)\in E}(x_i-x_j)^2.\]
+        <div class="proof">
+          <ol class="steps">
+            <li><b>用 \(L=BB^\top\)</b>（8.1）：\(x^\top Lx=x^\top BB^\top x=\|B^\top x\|^2\)。</li>
+            <li><b>看 \(B^\top x\) 的分量</b>：第 \(e\) 条边（连 \(i,j\)）对应的分量是 \(x_i-x_j\)（关联矩阵那一列只有 \(\pm1\)）。</li>
+            <li><b>取范数平方</b>：\(\|B^\top x\|^2=\sum_{(i,j)\in E}(x_i-x_j)^2\ge0\)。半正定立现，且等号刻画"相邻顶点取值相同"。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p>这条等式是拉普拉斯的"灵魂"：它把矩阵二次型翻译成"图上信号在相邻点的差异总和"，即<strong>不光滑度 / 能量</strong>。谱聚类、图信号处理、半监督学习的目标函数全是它。</p>
+      </div>
+    </div>
+    <div class="theorem">
+      <div class="th-head">② 零特征值的重数 = 连通分量数</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li><b>常向量是零特征向量</b>：每行和为 0 意味着 \(L\mathbf 1=\mathbf 0\)，故 \(\lambda=0\) 总是特征值，全 1 向量 \(\mathbf 1\) 是其特征向量。</li>
+            <li><b>\(Lx=0\) 的解 = "分块常值"</b>：\(x^\top Lx=0\Rightarrow\sum_{(i,j)\in E}(x_i-x_j)^2=0\Rightarrow\) 每条边两端 \(x_i=x_j\)。即 \(x\) 在每个<strong>连通分量内部必为常数</strong>。</li>
+            <li><b>数维数</b>：每个连通分量贡献一个自由常数，故零空间维数 = 连通分量数 \(c\)。由谱定理零特征值的（代数）重数也等于 \(c\)。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p class="hint"><b>推论（代数连通度）：</b>图连通 \(\iff\) 零特征值重数为 1 \(\iff\) 第二小特征值 \(\lambda_2&gt;0\)。这个 \(\lambda_2\) 叫<strong>代数连通度（Fiedler 值）</strong>，它越大图越"结实"、越难被切断——下一节与 8.5 节的主角。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <div class="case">
+        <div class="case-h">① 代数连通度 = 网络鲁棒性指标</div>
+        <div class="flow">拉普拉斯 → 第二小特征值 λ₂ → 越大越抗断裂 / 同步越快</div>
+        <p>\(\lambda_2\)（Fiedler 值）量化网络的"连通强度"：它越大，越难通过删少量边把图切开，信息/电力/疫情扩散越快、多智能体系统越容易同步。设计鲁棒的通信网、电网、传感网时，常以"最大化 \(\lambda_2\)"为目标加边或布点。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② 图信号处理：拉普拉斯特征向量 = 图上的"频率"</div>
+        <div class="flow">L 的特征向量 → 图傅里叶基 → 小特征值=低频(平滑)，大特征值=高频(振荡)</div>
+        <p>把 \(L\) 的特征向量当作"图上的傅里叶基"：小特征值对应在图上变化平缓的信号（低频），大特征值对应剧烈振荡的信号（高频）。图卷积网络（GCN）、网格去噪、传感器数据平滑，都是在这个"图频域"里滤波——欧氏空间的傅里叶分析被搬到了任意图上。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 半监督学习：用 xᵀLx 鼓励"相邻同标签"</div>
+        <div class="flow">少量标签 + 图结构 → 最小化 xᵀLx → 标签沿边平滑传播</div>
+        <p>只有少量数据带标签时，把样本建成图（相似的连边），最小化 \(x^\top Lx\)（让相邻样本标签接近）就能把标签"平滑地"传播到未标注点。标签传播、流形正则化都基于这个能量。拉普拉斯在这里把"相似的东西应有相似标签"这一先验，变成了可优化的二次型。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-head"><span class="dot"></span>交互实验 · 两社区图 → 拉普拉斯矩阵 → 谱二分</div>
+    <div class="lab-body stack">
+      <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start">
+        <canvas id="lapCv" width="600" height="440" style="width:100%;max-width:520px;border:1px solid var(--line);border-radius:12px;background:#fff"></canvas>
+        <div class="lab-side" style="flex:1;min-width:240px">
+          <p class="hint">一张 8 节点的图：左右两个稠密社区，靠边 3–4 这座"桥"相连。三个按钮分别展示：原图、它的拉普拉斯矩阵 \(L=D-A\)、以及用 Fiedler 向量（\(\lambda_2\) 的特征向量）符号做的<strong>谱二分</strong>。</p>
+          <div class="readout" id="lapOut"></div>
+          <div class="ctrl">
+            <button class="btn" data-lap="graph">① 看图与度</button>
+            <button class="btn" data-lap="lap">② 拉普拉斯 L</button>
+            <button class="btn primary" data-lap="fiedler">③ 谱二分(Fiedler)</button>
+          </div>
+          <p class="hint">点③：节点按 Fiedler 向量的正负被染成两色，恰好分回两个社区。这台"实验"会贯穿 8.2 → 8.5——同一个 \(L\)，从连通性一路读到聚类。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>写拉普拉斯并验证零特征值<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>路径图 \(1-2-3\) 的拉普拉斯 \(L\)，求其特征值。</p>
+          <div class="think">思考过程</div>
+          <p>\(D=\operatorname{diag}(1,2,1),\ A=\left(\begin{smallmatrix}0&amp;1&amp;0\\1&amp;0&amp;1\\0&amp;1&amp;0\end{smallmatrix}\right)\)，\(L=D-A=\begin{pmatrix}1&amp;-1&amp;0\\-1&amp;2&amp;-1\\0&amp;-1&amp;1\end{pmatrix}\)。特征多项式给出特征值 \(0,1,3\)。零特征值重数 1 → 图连通 ✓；其余 \(\lambda_2=1&gt;0\) 是代数连通度。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>拉普拉斯每行和必为 0（这是验算神器）——写完 \(L\) 先横着加一遍，不为 0 就是写错了。另外 \(L\) 的特征值全 \(\ge0\)（半正定），算出负特征值一定是计算失误。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>用二次型理解"不光滑度"<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>对上图，比较信号 \(x=(1,1,1)\) 与 \(y=(1,0,-1)\) 的 \(x^\top Lx\)，解释含义。</p>
+          <div class="think">思考过程</div>
+          <p>用灵魂等式 \(x^\top Lx=\sum_{(i,j)\in E}(x_i-x_j)^2\)，边为 \((1,2),(2,3)\)。常信号 \(x=(1,1,1)\)：\((1-1)^2+(1-1)^2=0\)（完全平滑，落在零特征空间）。\(y=(1,0,-1)\)：\((1-0)^2+(0-(-1))^2=1+1=2\)（相邻差异大，不光滑）。</p>
+          <p>这定量印证：\(x^\top Lx\) 越小，信号在图上越平滑。谱聚类要找的"低能量非常向量"，正是介于二者之间的 Fiedler 向量。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>求和只对<strong>存在的边</strong>进行（这里没有 \((1,3)\) 边，不算 \((x_1-x_3)^2\)）。把不相邻顶点也算进去是常见错误——拉普拉斯只惩罚"有边相连"的顶点之间的差异。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>非连通图的零特征值重数<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>两条互不相连的边 \(\{1-2\}\) 与 \(\{3-4\}\)（两个分量）。求 \(L\) 的零特征值重数。</p>
+          <div class="think">思考过程</div>
+          <p>\(L=\begin{pmatrix}1&amp;-1&amp;0&amp;0\\-1&amp;1&amp;0&amp;0\\0&amp;0&amp;1&amp;-1\\0&amp;0&amp;-1&amp;1\end{pmatrix}\)（块对角）。零特征空间由"每个分量内取常值"的向量张成：\((1,1,0,0)\) 与 \((0,0,1,1)\)，故零特征值<strong>重数 2</strong> = 连通分量数 ✓。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>零特征值重数 = 连通分量数，<strong>不是</strong>恒为 1。只有连通图才重数 1。看到拉普拉斯有多个零特征值，立刻应想到"图断成了好几块"。这也是用谱检测网络是否分裂的依据。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>一个图的拉普拉斯矩阵恰有 3 个特征值等于 0。该图有几个连通分量？</p>
+    <div class="opt">A. 1　　B. 2　　C. 3　　D. 无法确定</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>C。</b>拉普拉斯零特征值的重数 = 连通分量数，故 3 个零特征值 ⟺ 3 个连通分量。A 是连通（重数 1）才对；D 错——这正是谱判定连通性的确定结论。等价地，第二小特征值 \(\lambda_2=0\) 就说明图不连通。</div>
+    </details>
+  </div>
+</section>
+
+<!-- 8.3 -->
+<section class="topic" id="s83">
+  <h2 class="kp"><span class="id">8.3</span> 谱图理论基础：连通性与二部判定 <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">谱图理论的核心信念是：<strong>图的结构特征被它的矩阵特征值（谱）编码。</strong>上一节我们已用零特征值读出连通性。这一节再添两块：用 Fiedler 值量化"连得多牢"，用邻接谱的对称性判定"是不是二部图"。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>两条谱判据</div>
+    <div class="def">
+      <p><span class="name">代数连通度</span>：拉普拉斯第二小特征值 \(\lambda_2(L)\)。\(\lambda_2&gt;0\iff\) 图连通；\(\lambda_2\) 越大，连通性越强。对应的特征向量称 <strong>Fiedler 向量</strong>。</p>
+      <p><span class="name">二部判定</span>：连通图是二部图 \(\iff\) 邻接矩阵的谱关于 0 对称（\(\lambda\) 是特征值则 \(-\lambda\) 也是）\(\iff\) 最小邻接特征值 \(=-\lambda_{\max}\)；等价地，归一化拉普拉斯有特征值 2。</p>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>二部图的邻接谱关于 0 对称</div>
+    <div class="theorem">
+      <div class="th-head">定理　\(G\) 二部 ⟹ 邻接谱对称（\(\lambda\) 与 \(-\lambda\) 成对）</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li><b>用二部结构分块</b>：顶点分成 \(X,Y\) 两组、边只在组间。适当排序顶点，邻接矩阵呈块反对角形 \(A=\left(\begin{smallmatrix}\mathbf 0&amp;B\\B^\top&amp;\mathbf 0\end{smallmatrix}\right)\)（第 2.4 节）。</li>
+            <li><b>取一个特征对</b> \(A\left(\begin{smallmatrix}u\\v\end{smallmatrix}\right)=\lambda\left(\begin{smallmatrix}u\\v\end{smallmatrix}\right)\)，按块展开即 \(Bv=\lambda u,\ B^\top u=\lambda v\)。</li>
+            <li><b>翻转 \(Y\) 部的符号</b>：考察向量 \(\left(\begin{smallmatrix}u\\-v\end{smallmatrix}\right)\)，算 \(A\left(\begin{smallmatrix}u\\-v\end{smallmatrix}\right)=\left(\begin{smallmatrix}-Bv\\B^\top u\end{smallmatrix}\right)=\left(\begin{smallmatrix}-\lambda u\\\lambda v\end{smallmatrix}\right)=-\lambda\left(\begin{smallmatrix}u\\-v\end{smallmatrix}\right)\)。</li>
+            <li><b>得到配对</b>：故 \(-\lambda\) 也是特征值（特征向量为 \(\left(\begin{smallmatrix}u\\-v\end{smallmatrix}\right)\)）。特征值成 \(\pm\lambda\) 对，谱关于 0 对称。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p class="hint">第 2.4 节预告的"二部图块反对角结构"在这里收获果实：把 \(Y\) 部取负就把特征值翻号。还记得当时说"非零特征值 = \(B\) 的奇异值"吗？正是 \(A=\left(\begin{smallmatrix}0&amp;B\\B^\top&amp;0\end{smallmatrix}\right)\) 的谱由 \(B\) 的 SVD（第 7 章）给出——前后七章在此闭环。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <div class="case">
+        <div class="case-h">① 网络鲁棒性与同步：盯住 λ₂</div>
+        <div class="flow">监测 λ₂(L) → 接近 0 预警网络濒临分裂 / 同步失败</div>
+        <p>电网、通信网、无人机编队的"是否会解体/失同步"，由代数连通度 \(\lambda_2\) 把关。\(\lambda_2\) 滑向 0 是分裂的前兆；多智能体一致性算法的收敛速率也正比于 \(\lambda_2\)。运维上把它当作一个需要实时监测、主动维持的健康指标。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② 二部检测：调度、匹配与"无奇环"</div>
+        <div class="flow">任务-资源图谱对称 → 二部 → 可用匈牙利匹配 / 两色调度</div>
+        <p>"任务 ×机器""学生 ×课程"这类天然二部的图，可用专门的匹配算法（匈牙利算法）求最优分配。谱对称性给了一个快速的二部性自检；反过来，谱不对称就说明图里有<strong>奇环</strong>（如三角形），不可二着色——这关系到排课冲突、频率分配等着色问题。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 谱是图的"指纹"：近似同构与去重</div>
+        <div class="flow">两图谱不同 → 必不同构（快速筛）；谱相近 → 结构相似</div>
+        <p>第 5.4 节说过同构图必同谱，所以谱是判断"两张图是否相同/相似"的廉价指纹。化学里用分子图的谱筛选同分异构体、检索相似分子；大规模图数据库用谱做近似去重和聚类。虽然存在"同谱非同构"的反例，但谱仍是实践中极有效的第一道筛子。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>判断连通性<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>某图拉普拉斯特征值为 \(0,0,1.5,3\)。它连通吗？有几个分量？</p>
+          <div class="think">思考过程</div>
+          <p>零特征值重数 = 2 → <strong>不连通</strong>，有 2 个连通分量。因为 \(\lambda_2=0\)（第二小也是 0），代数连通度为 0，正是"图不连通"的标志。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>"连通"看的是<strong>第二小</strong>特征值是否 \(&gt;0\)，不是最小（最小恒为 0）。把恒为 0 的最小特征值误当判据会永远得出"不连通"。要数 0 的重数或看 \(\lambda_2\)。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>二部图的谱对称<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>完全二部图 \(K_{2,2}\)（即 4-环）的邻接特征值为 \(2,0,0,-2\)。验证谱对称并解释。</p>
+          <div class="think">思考过程</div>
+          <p>谱 \(\{2,0,0,-2\}\) 关于 0 对称（\(2\) 配 \(-2\)，\(0\) 自配），符合二部图定理。最小特征值 \(-2=-\lambda_{\max}\)，是二部性的另一等价标志。直观上 \(K_{2,2}\) 就是个 4-环，无奇环，确为二部图。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>谱对称是<strong>邻接矩阵</strong>谱的性质，不是拉普拉斯谱（拉普拉斯谱永远非负，不会关于 0 对称）。判二部用邻接谱对称或"最小邻接特征值 = \(-\lambda_{\max}\)"，别张冠李戴。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>非二部的反证<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>三角形 \(K_3\) 的邻接特征值为 \(2,-1,-1\)。它是二部图吗？</p>
+          <div class="think">思考过程</div>
+          <p>谱 \(\{2,-1,-1\}\) 关于 0 <strong>不对称</strong>（最小 \(-1\ne-2=-\lambda_{\max}\)），故<strong>不是</strong>二部图。这与"三角形是奇环、不能两着色"完全一致——谱忠实地反映了组合事实。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>"谱对称 ⟺ 二部"的双向判据在连通图上成立；对非连通图要分量逐个看。另外别把"有负特征值"当二部标志——几乎所有非平凡图都有负的邻接特征值，关键是负谱与正谱是否<strong>镜像配对</strong>。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>代数连通度（Fiedler 值）\(\lambda_2(L)\) 越大，意味着图？</p>
+    <div class="opt">A. 边越少　　B. 连通性越强、越难被切开　　C. 一定是二部图　　D. 一定不连通</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>B。</b>\(\lambda_2\) 量化"连得多牢"：越大越难通过删边切开图，扩散/同步也越快。A 相反（通常边越多 \(\lambda_2\) 越大）；C 与二部性无关（那是邻接谱对称的事）；D 完全反了（\(\lambda_2&gt;0\) 恰恰表示连通）。记住 \(\lambda_2\) 是"连通强度仪表盘"。</div>
+    </details>
+  </div>
+</section>
+
+<!-- 8.4 -->
+<section class="topic" id="s84">
+  <h2 class="kp"><span class="id">8.4</span> 随机游走与 PageRank <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">在图上随机漫步：每一步等概率走向某个邻居。长期下来，停在每个节点的概率趋于一个<strong>平稳分布</strong>。这个分布恰是某个矩阵的主特征向量——Google 用它给万亿网页排序，就是 PageRank。第 5 章的"主特征向量 = 重要性"在这里落地为改变世界的算法。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>定义</div>
+    <div class="def">
+      <p><span class="name">随机游走转移矩阵</span> \(M=AD^{-1}\)（列随机：第 \(j\) 列把节点 \(j\) 的概率均分给它的邻居）。分布按 \(p_{t+1}=Mp_t\) 演化，<span class="name">平稳分布</span> \(\pi\) 满足 \(M\pi=\pi\)——即 \(M\) 的特征值 1 对应的特征向量。</p>
+      <p><span class="name">PageRank</span> 在此基础上加<strong>阻尼</strong>：\(r=dMr+\dfrac{1-d}{n}\mathbf 1\)（\(d\approx0.85\)），等价于"以概率 \(d\) 沿链接走、以 \(1-d\) 随机跳转"。它保证了唯一、稳定的排名。</p>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>平稳分布存在 + PageRank 的幂迭代收敛</div>
+    <div class="theorem">
+      <div class="th-head">① 列随机矩阵必有特征值 1</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li><b>列随机 = 每列和为 1</b>：即 \(\mathbf 1^\top M=\mathbf 1^\top\)（全 1 行向量是 \(M^\top\) 的特征向量，特征值 1）。</li>
+            <li><b>转置同谱</b>：\(M\) 与 \(M^\top\) 特征值相同（第 5.4 节，特征多项式相同），故 \(M\) 也有特征值 1。</li>
+            <li><b>存在平稳分布</b>：特征值 1 对应的 \(M\) 的特征向量 \(\pi\)（可取非负、归一化为概率）即平稳分布，满足 \(M\pi=\pi\)。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+    <div class="theorem">
+      <div class="th-head">② PageRank 为何唯一且幂迭代必收敛</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li><b>阻尼造出"处处可达"的矩阵</b>：\(G=dM+\dfrac{1-d}{n}\mathbf 1\mathbf 1^\top\) 仍列随机，且<strong>所有元素严格为正</strong>（随机跳转让任意两点直接相连）。</li>
+            <li><b>Perron–Frobenius 定理</b>：正矩阵有唯一的最大特征值（这里 = 1），其特征向量可取严格正且唯一——这就是唯一的 PageRank 向量 \(r\)。</li>
+            <li><b>次特征值被阻尼压住</b>：第二大特征值的模 \(\le d=0.85&lt;1\)，故幂迭代 \(r_{t+1}=Gr_t\) 以几何速率收敛，每次只需一遍稀疏矩阵-向量乘。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p class="hint">阻尼 \(d\) 一石三鸟：解决"悬挂节点/陷阱"（没有出链或互相打转）、保证<strong>唯一</strong>平稳分布、并把收敛速度钉在 \(d\) 上。这就是为什么 PageRank 既稳又能在超大图上算——它本质就是第 5 章的<strong>幂迭代求主特征向量</strong>。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <div class="case">
+        <div class="case-h">① 搜索引擎排名：PageRank 的诞生地</div>
+        <div class="flow">网页链接图 → G 矩阵 → 幂迭代 → 每个网页的权威分</div>
+        <p>Google 早期的核心创新，就是用 PageRank 给网页排序："被许多重要网页链接的网页也重要"——这是一个递归定义，其解正是主特征向量。在几十亿节点的网页图上，靠稀疏矩阵-向量乘 + 幂迭代，几十次迭代即收敛。它把"重要性"这一含混概念变成了可计算的特征向量。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② 推荐与排序的通用模板：Personalized PageRank</div>
+        <div class="flow">把随机跳转偏向某用户 → 个性化平稳分布 → 个性化推荐 / 相关节点</div>
+        <p>把阻尼项的"随机跳转"偏向某个起点，得到个性化 PageRank，用于"和你相似的人/物""相关商品""社交推荐"。它还衍生出节点排序、社区发现、知识图谱实体重要性评估等一大类算法——核心都是"带重启的随机游走的平稳分布"。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 混合时间：随机游走多久"忘掉"起点</div>
+        <div class="flow">第二大特征值 λ₂ → 混合时间 ∝ 1/(1−|λ₂|) → 采样 / 扩散速度</div>
+        <p>随机游走收敛到平稳分布的快慢（混合时间）由第二大特征值的模决定，又与拉普拉斯的 \(\lambda_2\)（谱间隙）紧密相关。它决定了 MCMC 采样要跑多久、信息在网络中扩散多快、洗牌要洗几次才够乱。谱间隙大 = 混合快——又一次，结构问题被特征值回答。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-head"><span class="dot"></span>交互实验 · PageRank：幂迭代收敛到节点重要性</div>
+    <div class="lab-body stack">
+      <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start">
+        <canvas id="prCv" width="560" height="420" style="width:100%;max-width:480px;border:1px solid var(--line);border-radius:12px;background:#fff"></canvas>
+        <div class="lab-side" style="flex:1;min-width:240px">
+          <p class="hint">一个 5 节点有向图（箭头 = 链接方向）。每次迭代执行一步 \(r\leftarrow dMr+\tfrac{1-d}{n}\mathbf 1\)，节点大小/深浅 ∝ 当前 PageRank 分数。</p>
+          <div class="readout" id="prOut"></div>
+          <div class="ctrl">
+            <button class="btn" id="prStep">单步迭代 ▶</button>
+            <button class="btn primary" id="prPlay">▶ 迭代收敛</button>
+            <button class="btn" id="prReset">重置</button>
+          </div>
+          <p class="hint">观察被指向最多的 <b>C</b> 如何迅速胀大、分数最高。分数几次迭代就稳定——这正是第 5 章幂迭代的威力，也是 PageRank 能在巨型网络上落地的原因。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>求平稳分布<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>两节点图 \(1\leftrightarrow2\)（互相指向），转移矩阵 \(M=\left(\begin{smallmatrix}0&amp;1\\1&amp;0\end{smallmatrix}\right)\)。求无阻尼平稳分布。</p>
+          <div class="think">思考过程</div>
+          <p>解 \(M\pi=\pi\)：\(\pi_2=\pi_1,\ \pi_1=\pi_2\)，归一化得 \(\pi=(\tfrac12,\tfrac12)\)。对称图上平稳分布均匀，符合直觉。（注意此例 \(M\) 还有特征值 \(-1\)，无阻尼时分布会在两点间<strong>振荡不收敛</strong>——正是需要阻尼的原因。）</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>平稳分布是 \(M\pi=\pi\) 的解（特征值 1），别忘<strong>归一化</strong>成概率（和为 1）。还要警惕：周期性图（如这个二部振荡）无阻尼时虽有平稳分布却不收敛，必须加阻尼/惰性才能保证幂迭代收敛。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>一步 PageRank 迭代<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>3 节点链 \(1\to2\to3\to1\)，\(d=0.8\)，初值 \(r_0=(\tfrac13,\tfrac13,\tfrac13)\)。算一步 \(r_1\)。</p>
+          <div class="think">思考过程</div>
+          <p>每个节点恰一条出链，\(Mr_0\) 把每个节点的 \(\tfrac13\) 整个传给下游，结果仍是 \((\tfrac13,\tfrac13,\tfrac13)\)（环状对称）。则 \(r_1=0.8\cdot(\tfrac13,\tfrac13,\tfrac13)+\tfrac{0.2}{3}(1,1,1)=(\tfrac13,\tfrac13,\tfrac13)\)。对称环的 PageRank 均匀，且已是不动点。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>转移时一个节点把概率<strong>按出度均分</strong>给所有出邻居（本例出度均为 1 故整份传递）。阻尼项是 \(\tfrac{1-d}{n}\)（每个节点都加这一份），不是 \(1-d\)；漏掉 \(/n\) 会让总概率不守恒。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>悬挂节点为何要阻尼<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>若节点 \(k\) 没有任何出链（悬挂节点），无阻尼随机游走会出什么问题？阻尼如何解决？</p>
+          <div class="think">思考过程</div>
+          <p>悬挂节点对应 \(M\) 中一个全零列，概率"漏光"——走到那里就消失，总概率不守恒，\(M\) 不再列随机，平稳分布要么不存在要么退化。阻尼/随机跳转把全零列替换成均匀分布（以 \(1-d\) 概率随机跳到任意节点），使矩阵重新列随机且处处为正，从而由 Perron–Frobenius 保证唯一正平稳分布。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>真实网络遍布悬挂节点（无外链的页面）和"蜘蛛陷阱"（互相打转的小圈），<strong>不能直接对原始 \(M\) 求主特征向量</strong>。阻尼（含对悬挂列的特殊处理）是 PageRank 能在真实网络上良定义的工程必需，不只是为了收敛快。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>PageRank 向量本质上是哪个矩阵的什么？</p>
+    <div class="opt">A. 拉普拉斯的零特征向量　　B. Google 矩阵 \(G\) 的主特征向量（λ=1）　　C. 邻接矩阵的最小特征向量　　D. 度矩阵的对角线</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>B。</b>PageRank 是列随机的 Google 矩阵 \(G\) 对应特征值 1 的主特征向量（平稳分布），用幂迭代求得。A 是连通性/聚类用的，不是排名；C 方向反了（要最大、不是最小）；D 与重要性排名无关。一句话：<strong>PageRank = 主特征向量 = 第 5 章幂迭代的应用</strong>。</div>
+    </details>
+  </div>
+</section>
+
+<!-- 8.5 -->
+<section class="topic" id="s85">
+  <h2 class="kp"><span class="id">8.5</span> 谱聚类与图的划分 <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">最后的高潮：如何把一张图切成"内部紧密、彼此稀疏"的几个社区？直接求最优割是 NP 难的，但谱图理论给出一个漂亮的<strong>连续松弛</strong>——答案藏在拉普拉斯的第二小特征向量（Fiedler 向量）里。前七章的所有积累，在这里汇成一个能跑、能用、效果惊人的算法。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>从最小割到谱松弛</div>
+    <div class="def">
+      <p>把顶点分成两组 \(S,\bar S\)，"割" \(\operatorname{cut}(S,\bar S)\) = 被切断的边数。直接最小化割会切出"孤立单点"的退化解，于是改用平衡的目标如 <span class="name">RatioCut</span>。用 \(\pm1\) 指示向量 \(x\) 表示分组，可证 \(\operatorname{cut}=\tfrac14 x^\top Lx\)。</p>
+      <p>把离散的 \(x\in\{\pm1\}^n\) <strong>松弛</strong>成实向量并约束 \(x\perp\mathbf 1,\ \|x\|=\sqrt n\)，则"最小化 \(x^\top Lx\)"的解正是<span class="name">Fiedler 向量</span>（\(\lambda_2\) 的特征向量）。按它的符号（或 k-means）把节点分组，即<span class="name">谱聚类</span>。</p>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>为什么 Fiedler 向量给出最优松弛划分</div>
+    <div class="theorem">
+      <div class="th-head">定理（Courant–Fischer / Rayleigh 商）</div>
+      <div class="th-body">
+        <p>在约束 \(x\perp\mathbf 1\)（与平凡的常向量正交）下，\(\min\dfrac{x^\top Lx}{x^\top x}\) 的最小值是 \(\lambda_2\)，取在 Fiedler 向量处。</p>
+        <div class="proof">
+          <ol class="steps">
+            <li><b>谱定理换坐标</b>：\(L=Q\Lambda Q^\top\)，特征值 \(0=\lambda_1\le\lambda_2\le\cdots\)，对应正交特征向量 \(q_1=\tfrac1{\sqrt n}\mathbf 1,q_2,\dots\)。令 \(y=Q^\top x\)，则 \(x^\top Lx=\sum_i\lambda_i y_i^2\)，\(x^\top x=\sum y_i^2\)。</li>
+            <li><b>约束的含义</b>：\(x\perp\mathbf 1=\sqrt n\,q_1\) 即 \(y_1=0\)，把最小的特征值 \(\lambda_1=0\) 这一项排除掉。</li>
+            <li><b>瑞利商最小化</b>：\(\dfrac{\sum_{i\ge2}\lambda_iy_i^2}{\sum_{i\ge2}y_i^2}\ge\lambda_2\)（加权平均不小于最小权），等号当全部权重压在 \(y_2\) 上，即 \(x=q_2\)（Fiedler 向量）。</li>
+            <li><b>读出划分</b>：Fiedler 向量 \(q_2\) 的分量正负，就是连续松弛意义下"最该分成两半"的方式——\(x^\top Lx=\sum_{(i,j)\in E}(x_i-x_j)^2\) 小，意味着被切断的边（两端符号相反）尽量少。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p class="hint">绕了一大圈，所有线索在此收束：<strong>第 7 章谱定理</strong>保证 \(L\) 可正交对角化、有实特征向量；<strong>第 8.2 节灵魂等式</strong> \(x^\top Lx=\sum(x_i-x_j)^2\) 把"割"翻译成二次型；<strong>瑞利商</strong>把"最优划分"锁定到 \(\lambda_2\) 的特征向量。组合难题被代数松弛巧妙化解。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <div class="case">
+        <div class="case-h">① 社区发现：社交网络里"物以群分"</div>
+        <div class="flow">社交图 → 拉普拉斯 → 前 k 个特征向量 → k-means → 社区标签</div>
+        <p>谱聚类是发现社交圈、兴趣群组、生物网络功能模块的主力方法之一：取拉普拉斯最小的 \(k\) 个特征向量把节点嵌入到低维空间，再用 k-means 聚类。它能发现传统方法难以捕捉的非凸、缠绕结构的社区——因为它聚的是"图上的连通性"而非"欧氏距离"。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② 图像分割：Normalized Cuts</div>
+        <div class="flow">像素建图(相似度为边权) → 归一化拉普拉斯 → Fiedler 向量 → 前景/背景分割</div>
+        <p>把图像每个像素当节点、相邻且相似的像素连边，分割图像就变成图划分。经典的 Normalized Cuts 算法用归一化拉普拉斯的第二特征向量切分前景与背景。计算机视觉里的图割、抠图、超像素，背后都是谱图划分。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 并行计算的负载划分</div>
+        <div class="flow">计算网格 → 谱二分递归 → 子域均衡且边界最小 → 分配给各处理器</div>
+        <p>把大规模有限元/网格计算分配到多台机器，要求各块工作量均衡、块间通信（边界）最少——正是"平衡最小割"。谱二分（递归用 Fiedler 向量切）是经典的图划分方法，被 METIS 等工具广泛采用，让超算上的并行模拟既均衡又少通信。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <div class="k">🧪</div>
+    <div class="t"><b>回到 8.2 的交互实验：</b>滚动到本章 8.2 节那台"两社区图"实验，点第 ③ 个按钮"谱二分(Fiedler)"——节点会按 Fiedler 向量的正负被染成两色，<strong>精确分回左右两个社区</strong>。那就是本节定理在屏幕上跑出来的结果：一个 NP 难的组合问题，被一次特征向量计算漂亮地近似解决。</div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>用 Fiedler 向量二分<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>路径图 \(1-2-3-4\) 的拉普拉斯 Fiedler 向量约为 \((1.3,\,0.5,\,-0.5,\,-1.3)\)。如何二分？</p>
+          <div class="think">思考过程</div>
+          <p>按符号分组：正分量 \(\{1,2\}\)，负分量 \(\{3,4\}\)。这把路径从中间（边 2–3）切开——正是直觉上的最优二分（只切 1 条边、两边各 2 点，最平衡）。Fiedler 向量的分量大小还透露"中心性"：端点 \(1,4\) 绝对值大（最外围），中间 \(2,3\) 接近 0（靠近切口）。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>谱聚类是<strong>对 Fiedler 向量的分量</strong>聚类（按符号或 k-means），不是对原始邻接行聚类。另外切分阈值通常取 0（符号），但有时取中位数更平衡——要看目标是 RatioCut 还是 NormalizedCut。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>谱聚类完整流程<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>写出把图分成 \(k\) 个社区的谱聚类步骤。</p>
+          <div class="think">思考过程</div>
+          <p>① 构图、算拉普拉斯 \(L\)（或归一化 \(\mathcal L\)）；② 求 \(L\) <strong>最小的 \(k\) 个</strong>特征值对应的特征向量，列成 \(n\times k\) 矩阵 \(U\)；③ 把每个顶点表示为 \(U\) 的对应行（嵌入到 \(\mathbb R^k\)）；④ 对这 \(n\) 个 \(k\) 维点做 k-means，得到 \(k\) 个簇。核心思想：用拉普拉斯低频特征向量把"图上连通性"编码成"欧氏空间的接近性"，再用普通聚类完成。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>取的是<strong>最小</strong>的 \(k\) 个特征向量（低频、平滑），不是最大！这与 PCA/SVD"取最大"恰好相反——拉普拉斯的小特征值对应"图上变化最缓"的方向，正是社区结构所在。方向取反是谱聚类最常见的实现错误。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>为什么不直接求最小割<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>解释谱聚类相对"暴力枚举最小割"的优势，以及松弛带来的代价。</p>
+          <div class="think">思考过程</div>
+          <p><strong>优势：</strong>平衡图划分（RatioCut/NCut）是 NP 难的，暴力枚举 \(2^n\) 种分法不可行；谱松弛把它变成<strong>求一个特征向量</strong>——多项式时间、有成熟数值算法（稀疏图上甚至接近线性），可扩展到百万节点。<strong>代价：</strong>松弛解是连续的、近似的，按符号取整后不保证是真正的最优割，但实践中往往非常接近。这是"用可解的连续问题近似不可解的离散问题"的经典范例。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>谱聚类给的是<strong>近似</strong>最优划分，不是精确最优——松弛 + 取整有损失。对结构清晰（谱间隙大）的图效果极好；对界限模糊的图可能不稳定，需结合多次重启 k-means、选合适的 \(k\)（看特征值的"间隙"）来稳健化。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>谱聚类把图分成 2 个社区时，主要依据拉普拉斯的哪个特征向量？</p>
+    <div class="opt">A. 最大特征值的　　B. 最小（=0）特征值的　　C. 第二小特征值的（Fiedler 向量）　　D. 任意一个</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>C。</b>最小特征值 0 对应常向量（不区分节点，无用）；真正携带划分信息的是<strong>第二小</strong>特征值 \(\lambda_2\) 的 Fiedler 向量，它在"与常向量正交"的约束下最小化 \(x^\top Lx=\sum(x_i-x_j)^2\)，即最少地切断边。A 方向完全反了（最大特征值对应高频振荡）；B 是平凡解；D 错。Fiedler 向量是谱聚类二分的灵魂。</div>
+    </details>
+  </div>
+</section>
+
+<section class="summary-box" id="summary">
+  <h3>本章小结 · 全册收束</h3>
+  <ol>
+    <li><strong>图 → 矩阵</strong>：邻接 \(A\)（\((A^k)_{ij}\)=途径数）、度 \(D\)、关联 \(B\)，且 \(BB^\top=L\) 把边结构焊到拉普拉斯。</li>
+    <li><strong>拉普拉斯 \(L=D-A\)</strong>：对称半正定，灵魂等式 \(x^\top Lx=\sum_{(i,j)\in E}(x_i-x_j)^2\)；零特征值重数 = 连通分量数。</li>
+    <li><strong>谱图理论</strong>：代数连通度 \(\lambda_2&gt;0\iff\) 连通、越大越牢；邻接谱关于 0 对称 \(\iff\) 二部图（呼应 2.4 节块结构与 SVD）。</li>
+    <li><strong>随机游走 / PageRank</strong>：平稳分布 = 转移矩阵主特征向量；阻尼 + Perron–Frobenius 保证唯一收敛，本质是第 5 章<strong>幂迭代</strong>。</li>
+    <li><strong>谱聚类</strong>：用 Fiedler 向量松弛求解 NP 难的平衡最小割——谱定理 + 灵魂等式 + 瑞利商三者合流，组合难题被代数化解。</li>
+    <li style="border-top:1px dashed var(--c-soft);padding-top:8px;margin-top:8px"><b>至此，向量空间 → 矩阵 → 方程组 → 行列式 → 特征值 → 内积 → 谱分解 → 图谱，八章连成一条完整的线。</b>你最初的直觉——"图论背后是线性代数"——现在有了全部的支撑。</li>
+  </ol>
+</section>
+
+<div class="chap-nav">
+  <a class="prev" href="chapter7.html"><span class="dir">◂ 上一章</span><div class="t">第七章 · 谱定理与矩阵分解</div></a>
+  <a class="next" href="index.html"><span class="dir">全册完结 ▸</span><div class="t">返回总目录</div></a>
+</div>
+
+</main>
+</div>
+<div class="chop"><img src="assets/built-by-jamespan.png" alt="Built by JamesPAN · Conçu par JamesPAN"></div>
+</div>
+</body>
+</html>

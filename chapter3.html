@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第三章 线性方程组 · 线性代数详解</title>
+<link rel="stylesheet" href="assets/style.css">
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)'],['$','$']],displayMath:[['\\[','\\]'],['$$','$$']]},svg:{fontCache:'global'}};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" async></script>
+<script src="assets/lab.js" defer></script>
+</head>
+<body>
+<div class="paper-sheet">
+<div id="progress"></div>
+
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" type="button" aria-label="目录" aria-controls="aside" aria-expanded="false">☰</button>
+  <a class="home" href="index.html">◂ 总目录</a>
+  <span class="here">第三章 · 线性方程组</span>
+  <span class="spacer"></span>
+  <a class="chip" href="chapter2.html">◂ 上一章</a>
+  <a class="chip" href="chapter4.html">下一章 ▸</a>
+</header>
+
+<div class="layout">
+<aside id="aside" aria-label="本章目录">
+  <div class="toc-title">本章知识点</div>
+  <nav id="nav">
+    <a href="#s31">3.1 高斯消元速览</a>
+    <a href="#s32" class="detail">3.2 行阶梯形</a>
+    <a href="#s33" class="detail">3.3 解的存在唯一性</a>
+    <a href="#s34" class="detail">3.4 零空间与列空间</a>
+    <a href="#summary">本章小结</a>
+  </nav>
+</aside>
+
+<main>
+<header class="hero">
+  <canvas id="heroCanvas"></canvas>
+  <div class="inner">
+    <div class="kicker">第三章</div>
+    <h1><em>线性方程组</em>：解的存在、唯一与结构</h1>
+    <div class="question">
+      <div class="q-label">本章要回答的问题</div>
+      <p>"解 \(Ax=b\)"是工程里最常见的计算任务。但在动手解之前，有三个更根本的问题：<strong>它到底有没有解？若有，唯一吗？如果有无穷多解，这些解排成什么形状？</strong>本章用一套统一的语言（秩、四个子空间）一次性回答它们。</p>
+    </div>
+    <p class="lead">很多人把"解方程组"理解成一套机械的消元步骤。但线性代数给了它更深的图像：\(Ax=b\) 问的是"能否用 \(A\) 的列向量组合出 \(b\)"。一旦切换到这个几何视角，"有没有解"变成"\(b\) 在不在某个子空间里"，"解唯一吗"变成"这个子空间会不会把不同的 \(x\) 压到同一点"。算法照旧，但你终于看见了它在做什么。</p>
+    <div class="roadmap">
+      <span class="step">先把<b>消元</b>规整成<b>行阶梯形</b>（算法）</span><span class="arr">→</span>
+      <span class="step">用<b>秩</b>判定解的<b>存在与唯一</b>（理论）</span><span class="arr">→</span>
+      <span class="step">用<b>四个子空间</b>看清解的<b>结构</b>（几何）</span>
+    </div>
+  </div>
+</header>
+
+<!-- 3.1 速览 -->
+<section class="topic brief" id="s31">
+  <h2 class="kp"><span class="id">3.1</span> 高斯消元与行变换 <span class="badge-brief">核心速览</span></h2>
+  <p class="lead">整章的"动作"都建立在三种初等行变换之上，先把它们的两条性质钉死。</p>
+  <p><strong>三种初等行变换：</strong>① 交换两行；② 某行乘一个非零数；③ 某行加上另一行的倍数。它们共同的两条关键性质是：<strong>都可逆</strong>，且<strong>都不改变解集</strong>。原因很本质——每种变换都相当于在方程组左边乘一个可逆的初等矩阵 \(E\)，而 \(Ax=b\) 与 \(EAx=Eb\) 同解（\(E\) 可逆，能乘回去）。</p>
+  <p><strong>高斯消元</strong>就是反复用第 ③ 种变换（必要时用 ① 选主元）把系数矩阵逐步化成上三角 / 行阶梯形，再回代。它是几乎所有数值线代库的底层，对应矩阵分解 \(A=LU\)。复杂度约 \(\tfrac23 n^3\) 次浮点运算——这个数字解释了第二章那条工程红线："能避免显式求逆就避免"。</p>
+  <div class="callout"><div class="k">⚙️</div><div class="t"><b>一句话定位：</b>消元是"手段"，行阶梯形是"标准化的结果"，秩与子空间是"从结果里读出的不变量"。本章三个精讲点正是沿这条链递进。</div></div>
+</section>
+
+<!-- 3.2 行阶梯形 -->
+<section class="topic" id="s32">
+  <h2 class="kp"><span class="id">3.2</span> 行阶梯形与最简行阶梯形 <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">消元可以有千百种走法，但如果我们规定一个"最终必须长成的标准样子"，那么不管谁来消、怎么消，结果都唯一。这个标准样子就是<strong>最简行阶梯形（RREF）</strong>，它的唯一性让"秩"成为一个客观的、与算法无关的数。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>定义</div>
+    <div class="def">
+      <p><span class="name">行阶梯形（REF）</span>：① 全零行都在最下方；② 每个非零行的首个非零元（称<strong>主元 pivot</strong>）所在的列，严格位于上一行主元所在列的<strong>右边</strong>——主元位置像下楼梯一样逐行右移。</p>
+      <p><span class="name">最简行阶梯形（RREF）</span>：在 REF 基础上再加两条：③ 每个主元都化为 \(1\)；④ 主元所在列里，除主元外其余元素全为 \(0\)。</p>
+      <p>主元所在的列叫<strong>主元列</strong>，对应的未知量是<strong>基本变量</strong>；其余列对应<strong>自由变量</strong>。这一区分是后面写通解的关键。</p>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>定理：RREF 唯一（从而秩唯一）</div>
+    <div class="theorem">
+      <div class="th-head">定理　每个矩阵的 RREF 唯一</div>
+      <div class="th-body">
+        <p>REF 可以有很多个（消元路径不同），但 RREF 只有一个。证明的关键，是发现"哪些列是主元列"这件事根本不依赖你怎么消。</p>
+        <div class="proof">
+          <ol class="steps">
+            <li><b>行变换保持列间的线性关系</b>：一次行变换相当于左乘可逆矩阵 \(E\)。若原列满足 \(\sum c_j a_j=0\)，则变换后 \(\sum c_j(Ea_j)=E(\sum c_j a_j)=0\)，关系系数 \(c_j\) 一模一样地保留。</li>
+            <li><b>主元列的位置因此被 \(A\) 唯一决定</b>：主元列就是"第一个不能由它<em>左侧</em>各列线性表示的列"。这个判据只关乎列间的线性关系，而上一步说了这种关系在消元中不变，所以无论怎么消，主元落在哪几列是固定的。</li>
+            <li><b>主元列在 RREF 中必是单位向量</b>：由条件③④，主元 \(=1\) 且同列其余为 0，所以第一根主元列是 \(e_1\)、第二根是 \(e_2\)……完全被"第几根主元"决定，没有自由度。</li>
+            <li><b>非主元列也被唯一确定</b>：每个非主元列等于"它能被左侧主元列线性表示"的那组系数，而这组系数由第 1 步的线性关系唯一给出。两类列都钉死，故整个 RREF 唯一。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p class="hint"><b>头号推论：</b>矩阵的<strong>秩</strong> = 主元个数。既然主元列位置唯一，秩就是一个与消元方式无关的不变量——它是这章后两节所有判据的核心。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <div class="case">
+        <div class="case-h">① 一个标准形，三个问题一次答完</div>
+        <div class="flow">增广矩阵 [A|b] → 化 RREF → 直接读出：有解？唯一？通解？</div>
+        <p>把增广矩阵化到 RREF 后，所有信息都摆在明面上：出现 \(0=\text{非零}\) 的矛盾行就是无解；没有自由列就是唯一解；有自由列就把自由变量参数化写出通解。一套消元，三问全答——这正是为什么入门课把 RREF 当作"瑞士军刀"。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② LU 分解：消元的"可复用"版本</div>
+        <div class="flow">不换行的消元 = A=LU；带选主元 = PA=LU → 同一个 A、多个右端 b 复用</div>
+        <p>工程里常要对<strong>同一个 \(A\)、许多不同的 \(b\)</strong> 解方程（如时变载荷下的结构、多帧图像）。把消元过程记录成 \(A=LU\)（或 \(PA=LU\)），之后每来一个 \(b\) 只需 \(O(n^2)\) 的两次回代，而不是重新做 \(O(n^3)\) 消元。MATLAB 的 <code>\</code>、NumPy 的 <code>solve</code> 内部都是这套。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 秩 = 可控性 / 可观性（控制论）</div>
+        <div class="flow">系统矩阵 → 可控性矩阵的秩 = 能独立操控的状态维数</div>
+        <p>控制系统能否被完全操控，取决于"可控性矩阵"是否满秩；能否从输出完全重建状态，取决于"可观性矩阵"的秩。这些秩都靠化行阶梯形、数主元得到。秩亏意味着有些状态你既控不了也看不见，必须重新设计传感器/执行器布局——一个纯代数的数，决定了硬件方案。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-head"><span class="dot"></span>交互实验 · 高斯–若尔当单步演示（化到 RREF）</div>
+    <div class="lab-body stack">
+      <div>
+        <p class="hint">下方增广矩阵 \([A\,|\,b]\)（3×4）可直接编辑。点"下一步"逐次执行一个初等行变换，每步显示具体操作，直到 RREF，并自动判定解型。</p>
+        <div class="matgrid" id="gjGrid" style="grid-template-columns:repeat(4,56px)"></div>
+        <div class="ctrl">
+          <button class="btn primary" id="gjStart">开始 / 重置</button>
+          <button class="btn" id="gjStep">下一步 ▶</button>
+          <button class="btn" id="gjAll">一键到底 ⏭</button>
+          <button class="btn" data-gj="ex1">载入示例</button>
+        </div>
+        <div class="steptag" id="gjOp">点击"开始/重置"载入当前矩阵</div>
+        <div class="matshow" id="gjMat"></div>
+        <div class="verdict" id="gjVerdict" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>化 RREF 并写通解<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>解 \(\begin{cases}x+2y+z=2\\2x+5y+3z=5\\ \quad\ \ y+z=1\end{cases}\)。</p>
+          <div class="think">思考过程</div>
+          <p>增广 \(\left[\begin{array}{ccc|c}1&amp;2&amp;1&amp;2\\2&amp;5&amp;3&amp;5\\0&amp;1&amp;1&amp;1\end{array}\right]\)。\(R_2-2R_1\) 得 \((0,1,1\,|\,1)\)，恰与 \(R_3\) 相同；\(R_3-R_2\) 得全零行。再用第 2 行主元消 \(R_1\) 的第 2 列（\(R_1-2R_2\)）。</p>
+          <p>RREF：\(\left[\begin{array}{ccc|c}1&amp;0&amp;-1&amp;0\\0&amp;1&amp;1&amp;1\\0&amp;0&amp;0&amp;0\end{array}\right]\)。主元列为 1、2，\(z\) 是自由变量。读出 \(x=z,\ y=1-z\)，通解 \((x,y,z)=(0,1,0)+z(1,-1,1)\)，无穷多解。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>① 自由变量是<strong>非主元列</strong>对应的变量（这里第 3 列没主元，故 \(z\) 自由），别凭直觉乱挑。② 写通解时常量项与自由参数项要分开：\((0,1,0)\) 是特解、\(z(1,-1,1)\) 是齐次解，结构清楚才不会漏项或符号错。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>由 RREF 读秩与主元列<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>\(A=\begin{pmatrix}1&amp;2&amp;3\\2&amp;4&amp;7\\3&amp;6&amp;10\end{pmatrix}\)，求 RREF、秩与主元列。</p>
+          <div class="think">思考过程</div>
+          <p>\(R_2-2R_1=(0,0,1)\)，\(R_3-3R_1=(0,0,1)\)，再 \(R_3-R_2=(0,0,0)\)。第 1、3 列出现主元，用第 3 列主元消 \(R_1\) 第 3 列（\(R_1-3R_2\)）：</p>
+          \[\text{RREF}=\begin{pmatrix}1&amp;2&amp;0\\0&amp;0&amp;1\\0&amp;0&amp;0\end{pmatrix}.\]
+          <p>秩 \(=2\)，主元列是第 1、3 列。第 2 列没有主元，因为它恰好是第 1 列的 2 倍（\(a_2=2a_1\)），是冗余列。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>主元列要看<strong>原矩阵</strong>的对应列作为列空间的基（第 1、3 列），而不是 RREF 里的列！RREF 改变了列的具体数值，只保留了"哪些列是主元列"这个位置信息。这点在 3.4 节求列空间基时极其关键。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>含参数的相容性<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>问 \(k\) 取何值时 \(\left[\begin{array}{cc|c}1&amp;2&amp;3\\2&amp;4&amp;k\end{array}\right]\) 对应的方程组有解？</p>
+          <div class="think">思考过程</div>
+          <p>\(R_2-2R_1=(0,0\,|\,k-6)\)。看末行：若 \(k\ne6\)，得到 \(0=k-6\ne0\) 的矛盾行，无解；若 \(k=6\)，末行变 \(0=0\)，方程组相容，且只有一个主元、一个自由变量，故有无穷多解（\(x=3-2y\)）。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>判相容性看的是<strong>增广列</strong>有没有制造出矛盾行，而不只是看系数部分。这里系数行 \((0,0)\) 本身没问题，问题出在它对应的增广值 \(k-6\) 是否为零。把"系数全零"误判为"一定有解"是常见陷阱——要连同右端一起看，这正是下一节 Rouché–Capelli 判据要形式化的事。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>一个 \(3\times5\) 矩阵化成 RREF 后有 3 个主元，则它有几个自由变量？</p>
+    <div class="opt">A. 0 个　　B. 2 个　　C. 3 个　　D. 5 个</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>B。</b>未知量个数（列数）= 5，主元（基本变量）= 3，自由变量 = 5−3 = 2。C 把主元数当自由变量数（恰好相反）；A 误以为满主元；D 把总列数当自由变量。记住：自由变量数 = 列数 − 秩。</div>
+    </details>
+  </div>
+</section>
+
+<!-- 3.3 解的存在唯一性 -->
+<section class="topic" id="s33">
+  <h2 class="kp"><span class="id">3.3</span> 解的存在性与唯一性 <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">有了"秩"这把尺子，"有没有解、唯不唯一"就能用两个秩的比较干净利落地判定。更妙的是，这个判据有一个一眼就懂的几何解释：<strong>方程组有解，当且仅当右端 \(b\) 落在 \(A\) 的列向量张成的空间里。</strong></p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>判据（Rouché–Capelli 定理）</div>
+    <div class="def">
+      <p>对 \(Ax=b\)（\(A\) 为 \(m\times n\)，即 \(n\) 个未知量）：</p>
+      <p>① <strong>有解（相容）</strong> \(\iff\operatorname{rank}A=\operatorname{rank}[A\,|\,b]\)。</p>
+      <p>② 相容时，<strong>唯一解</strong> \(\iff\operatorname{rank}A=n\)（无自由变量）；</p>
+      <p>　　　　　　<strong>无穷多解</strong> \(\iff\operatorname{rank}A=r&lt;n\)（有 \(n-r\) 个自由变量）。</p>
+      <p>③ <strong>无解</strong> \(\iff\operatorname{rank}A&lt;\operatorname{rank}[A\,|\,b]\)（添上 \(b\) 后秩变大，必出现矛盾行）。</p>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>用"列空间"语言证明判据</div>
+    <div class="theorem">
+      <div class="th-head">关键改写　\(Ax\) 就是 \(A\) 的列的线性组合</div>
+      <div class="th-body">
+        <p>设 \(A=[a_1\ \cdots\ a_n]\)（\(a_j\) 是列）。按矩阵乘向量的定义，\(Ax=x_1a_1+x_2a_2+\cdots+x_na_n\)。所以——</p>
+        <div class="proof">
+          <ol class="steps">
+            <li><b>相容 ⟺ b 在列空间里</b>：\(Ax=b\) 有解，就是说 \(b\) 能写成列的线性组合，即 \(b\in\operatorname{Col}A\)。而 \(b\in\operatorname{Col}A\) 等价于"把 \(b\) 添进列里不会让列空间变大"，即 \(\operatorname{rank}[A|b]=\operatorname{rank}A\)。判据①得证。</li>
+            <li><b>唯一性 ⟺ 零空间平凡</b>：若 \(x,x'\) 都是解，则 \(A(x-x')=b-b=\mathbf 0\)，即差向量 \(x-x'\in\operatorname{Nul}A\)。所以解唯一当且仅当 \(\operatorname{Nul}A=\{\mathbf 0\}\)，等价于 \(A\) 各列无关，即 \(\operatorname{rank}A=n\)。判据②得证。</li>
+            <li><b>无穷多解的结构</b>：当 \(r&lt;n\)，零空间维数 \(n-r&gt;0\)，于是通解 \(=x_p+(\text{零空间里任一向量})\)，构成一个无穷集合。判据③（无解情形）是①的反面。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+    <div class="theorem">
+      <div class="th-head">解的结构定理（这章最该记住的图像）</div>
+      <div class="th-body">
+        <p>非齐次方程 \(Ax=b\) 的<strong>全部解</strong> = 一个特解 \(x_p\) + 齐次方程 \(Ax=\mathbf 0\) 的<strong>通解</strong>：</p>
+        \[\{x:Ax=b\}=x_p+\operatorname{Nul}A.\]
+        <p>几何上，它是一张"过 \(x_p\)、平行于零空间 \(\operatorname{Nul}A\)"的仿射平面。零空间决定了解集的"形状与维度"，特解只是把它平移到正确的位置。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <div class="case">
+        <div class="case-h">① 超定 / 欠定：方程与未知量"不一样多"怎么办</div>
+        <div class="flow">m&gt;n（传感器冗余）常无解 → 最小二乘；m&lt;n（欠定）无穷多解 → 加先验挑一个</div>
+        <p>方程多于未知（如多个含噪传感器观测同一目标），通常没有精确解，于是转求"最接近"的最小二乘解（第 6 章）。反过来，未知多于方程（欠定，如压缩感知里"少量测量恢复高维信号"），解有无穷多个，工程上靠加正则项 / 稀疏先验从中挑一个最合理的。判据告诉你"会落在哪种情形"，决定了用哪类算法。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② 定位 / 标定：满秩才有唯一解，秩亏即几何退化</div>
+        <div class="flow">观测方程 Ax=b → rank A = n 才唯一定位 → 否则病态、需更多/更好基线</div>
+        <p>GPS 定位、三角测量都要解一个 \(Ax=b\)。当观测的几何配置"足够散开"，\(\operatorname{rank}A=n\)，位置唯一确定；当卫星挤在一条线上、基线太短，矩阵接近秩亏（病态），解对噪声极敏感，定位误差爆炸。工程上用"几何精度因子（GDOP）"量化这种接近秩亏的程度。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 图论 / 电网络：拉普拉斯天然秩亏，必须"接地"</div>
+        <div class="flow">节点电位方程 Lφ = I → L 秩 = n−c（c=连通分量数）→ 需固定参考点</div>
+        <p>电阻网络的节点电位满足 \(L\phi=I_{\text{ext}}\)，其中拉普拉斯 \(L\) 恰好<strong>秩亏 \(c\)</strong>（\(c\) 为连通分量数）。秩亏对应一个物理事实：每个连通块的电位可以整体加一个常数而不影响电流——必须"接地"指定一个参考电位，方程才有唯一解。零空间在这里就是"全 1 向量"（同一块统一抬高电位）。判据完美对应物理。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-head"><span class="dot"></span>交互实验 · 相容性 / 唯一性自动判别器</div>
+    <div class="lab-body stack">
+      <div>
+        <p class="hint">输入增广矩阵 \([A\,|\,b]\)（2 方程 2 未知）。系统算出 \(\operatorname{rank}A\) 与 \(\operatorname{rank}[A|b]\) 并判型，同时把两个方程画成两条直线——三种解型对应两线的三种位置关系。</p>
+        <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start">
+          <div>
+            <div class="matgrid" id="rkGrid" style="grid-template-columns:repeat(3,56px)"></div>
+            <div class="ctrl">
+              <button class="btn" data-rk="uniq">唯一解</button>
+              <button class="btn" data-rk="inf">无穷解</button>
+              <button class="btn" data-rk="none">无解</button>
+            </div>
+            <div class="readout" id="rkOut"></div>
+            <div class="verdict" id="rkVerdict"></div>
+          </div>
+          <canvas id="rkCv" class="plane" width="900" height="800" style="max-width:360px"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>三种情形一眼判别<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>判断：(a) \(\begin{cases}x+y=2\\x-y=0\end{cases}\)　(b) \(\begin{cases}x+y=2\\2x+2y=4\end{cases}\)　(c) \(\begin{cases}x+y=2\\x+y=5\end{cases}\)。</p>
+          <div class="think">思考过程</div>
+          <p>(a) 两式不成比例，\(\operatorname{rank}A=\operatorname{rank}[A|b]=2=n\) → 唯一解 \((1,1)\)（两线相交）。<br>
+          (b) 第二式 = 第一式 ×2，系数和右端同步成比例，\(\operatorname{rank}A=\operatorname{rank}[A|b]=1&lt;2\) → 无穷多解（两线重合）。<br>
+          (c) 系数成比例但右端不成比例，\(\operatorname{rank}A=1&lt;\operatorname{rank}[A|b]=2\) → 无解（两线平行不重合）。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>区分 (b) 与 (c) 的唯一办法是看<strong>右端是否同步成比例</strong>：(b) 连右端一起 ×2，是同一条线；(c) 系数 ×1 但右端 2→5，制造了矛盾。只盯系数会把这两种截然不同的情形混为一谈。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>含参数的解型讨论<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>讨论 \(\begin{cases}x+y+z=1\\2x+3y+az=3\\x+ay+z=2\end{cases}\) 随 \(a\) 的解情况。</p>
+          <div class="think">思考过程</div>
+          <p>消元：\(R_2-2R_1=(0,1,a-2\,|\,1)\)，\(R_3-R_1=(0,a-1,0\,|\,1)\)。再 \(R_3-(a-1)R_2\)：第三行变为 \(\big(0,\,0,\,-(a-1)(a-2)\,\big|\,2-a\big)\)。看这一行：</p>
+          <p>① \(a\ne1\) 且 \(a\ne2\)：主元齐全，\(\operatorname{rank}A=3=n\) → 唯一解。<br>
+          ② \(a=2\)：末行 \((0,0,0\,|\,0)\)，相容且秩为 2 → 无穷多解。<br>
+          ③ \(a=1\)：末行 \((0,0,0\,|\,1)\)，矛盾 → 无解。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>做含参消元时，凡是"乘以含参表达式"的步骤（如 \(R_3-(a-1)R_2\)）都要<strong>事后单独检查该参数值</strong>是否使乘数为零、是否改变了主元结构。临界值 \(a=1,2\) 恰恰是 \((a-1)(a-2)=0\) 的根，必须逐一回看，不能笼统下结论。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>写出"特解 + 齐次解"结构<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>写出 \(\begin{cases}x+2y+z=4\\2x+4y+3z=10\end{cases}\) 的全部解。</p>
+          <div class="think">思考过程</div>
+          <p>\(R_2-2R_1=(0,0,1\,|\,2)\Rightarrow z=2\)。回代第一式 \(x+2y=4-z=2\Rightarrow x=2-2y\)。取 \(y\) 自由：</p>
+          \[(x,y,z)=(2,0,2)+y(-2,1,0).\]
+          <p>这里 \((2,0,2)\) 是特解 \(x_p\)（取 \(y=0\) 得到），\((-2,1,0)\) 张成零空间 \(\operatorname{Nul}A\)（满足 \(Ax_h=0\)）。整个解集是过 \((2,0,2)\)、沿方向 \((-2,1,0)\) 的一条直线。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>验证齐次部分时要确认 \(A\cdot(-2,1,0)^\top=\mathbf 0\)：\(1(-2)+2(1)+1(0)=0\) ✓、\(2(-2)+4(1)+3(0)=0\) ✓。学生常把特解和齐次解的角色写反，或忘了齐次方向必须真的被 \(A\) 映到零。养成回代验证的习惯。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>\(Ax=b\) 中 \(A\) 是 \(4\times3\) 矩阵，\(\operatorname{rank}A=3\)，\(\operatorname{rank}[A|b]=3\)。解的情况是？</p>
+    <div class="opt">A. 无解　　B. 唯一解　　C. 无穷多解　　D. 无法判断</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>B。</b>两个秩相等（=3）→ 相容、有解；又 \(\operatorname{rank}A=3=n\)（未知量个数）→ 无自由变量 → 唯一解。注意 \(A\) 是 4×3（4 个方程、3 个未知），方程比未知多但<strong>恰好相容</strong>，仍唯一。C 错（无自由变量）；A 错（两秩相等即相容）；"方程多就无解"是想当然，被本题反驳。</div>
+    </details>
+  </div>
+</section>
+
+<!-- 3.4 零空间与列空间 -->
+<section class="topic" id="s34">
+  <h2 class="kp"><span class="id">3.4</span> 零空间（核）与列空间（像） <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">前两节的"秩""自由变量""相容性"其实都是同一个几何对象的不同侧面：矩阵 \(A\) 关联的几个<strong>基本子空间</strong>。把它们看清楚，整章就从"解题技巧"升华为"结构理解"，并且直接接上图论里最漂亮的结果——基尔霍夫定律就是两个互补子空间。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>四个基本子空间</div>
+    <div class="def">
+      <p>对 \(m\times n\) 矩阵 \(A\)：</p>
+      <p><span class="name">列空间</span> \(\operatorname{Col}A=\{Ax:x\in\mathbb R^n\}\subseteq\mathbb R^m\)：所有列的线性组合，= 变换的"像 / 值域"，即 \(b\) 的"可达范围"。</p>
+      <p><span class="name">零空间</span> \(\operatorname{Nul}A=\{x:Ax=\mathbf 0\}\subseteq\mathbb R^n\)：被压缩到原点的所有方向，= 变换的"核"。</p>
+      <p>另两个是它们的转置版本：行空间 \(\operatorname{Row}A=\operatorname{Col}A^\top\)，左零空间 \(\operatorname{Nul}A^\top\)。</p>
+      <p><span class="name">秩-零化度定理</span>：\(\dim\operatorname{Col}A+\dim\operatorname{Nul}A=n\)，即 \(\operatorname{rank}A+\operatorname{nullity}A=n\)。</p>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>子空间性质 + 秩-零化度定理</div>
+    <div class="theorem">
+      <div class="th-head">① \(\operatorname{Col}A\) 与 \(\operatorname{Nul}A\) 都是子空间</div>
+      <div class="th-body">
+        <div class="proof">
+          <p><b>零空间：</b>\(A\mathbf 0=\mathbf 0\) 故含零；若 \(Ax=Ay=\mathbf 0\)，则 \(A(x+y)=\mathbf 0\)、\(A(cx)=cA x=\mathbf 0\)，对加法、数乘封闭。<br>
+          <b>列空间：</b>\(\mathbf 0=A\mathbf 0\) 故含零；\(Ax+Ay=A(x+y)\)、\(c(Ax)=A(cx)\)，封闭。三条齐备，都是子空间。<span class="qed">∎</span></p>
+        </div>
+      </div>
+    </div>
+    <div class="theorem">
+      <div class="th-head">② 秩-零化度定理</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li><b>取零空间的基并扩充</b>：设 \(\dim\operatorname{Nul}A=k\)，取它的基 \(\{u_1,\dots,u_k\}\)，把它扩充成整个 \(\mathbb R^n\) 的基 \(\{u_1,\dots,u_k,\,v_1,\dots,v_{n-k}\}\)。</li>
+            <li><b>断言 \(\{Av_1,\dots,Av_{n-k}\}\) 是 \(\operatorname{Col}A\) 的基。先证张成</b>：任取 \(Ax\in\operatorname{Col}A\)，把 \(x\) 用上面的基展开，\(u_i\) 那部分被 \(A\) 全部杀成零，只剩 \(v_j\) 部分，故 \(Ax\) 是 \(\{Av_j\}\) 的组合。</li>
+            <li><b>再证无关</b>：若 \(\sum c_jAv_j=\mathbf 0\)，则 \(A(\sum c_jv_j)=\mathbf 0\)，说明 \(\sum c_jv_j\in\operatorname{Nul}A\)，于是它能写成 \(\sum d_iu_i\)。但 \(u\) 与 \(v\) 合起来是基（线性无关），\(\sum c_jv_j-\sum d_iu_i=\mathbf 0\) 迫使所有 \(c_j=0\)。</li>
+            <li><b>数维数</b>：于是 \(\dim\operatorname{Col}A=n-k\)，相加得 \((n-k)+k=n\)。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p class="hint"><b>怎么求基（操作版）：</b>对 \(A\) 化 RREF。<strong>列空间</strong>的基 = <em>原矩阵</em>中主元列；<strong>零空间</strong>的基 = 每个自由变量取单位向量、解出基本变量得到的那些"基础解向量"。前者别错用 RREF 的列，后者别错挑主元变量当自由变量。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <div class="case">
+        <div class="case-h">① 解集的形状 = 零空间的形状</div>
+        <div class="flow">通解 = 特解 + 零空间；零空间维数 = 解的自由度</div>
+        <p>3.3 节的"特解 + 齐次解"结构，本质就是 \(\{x:Ax=b\}=x_p+\operatorname{Nul}A\)。零空间越大，解越不唯一、可调的自由度越多。机器人冗余自由度（7 自由度手臂做 6 维任务）就活在零空间里——同一手爪位姿对应一整族关节角，工程师在零空间内优化（避障、省力）。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② 列空间 = 可达 / 可观测的范围</div>
+        <div class="flow">执行器能到达的位形 = 列空间；传感器能区分的信号 = 行空间</div>
+        <p>列空间圈定了"系统能产生的所有输出"。若你想要的目标 \(b\) 不在列空间里，无论怎么调输入都到不了——这不是算法不够好，是物理上不可达。识别列空间，就是识别系统能力的边界。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 图论核心接口：四个子空间 = 电路两大定律</div>
+        <div class="flow">关联矩阵 B → Nul B = 圈空间(KCL)，Row B = 割空间(KVL)，二者正交互补</div>
+        <p>设有向图的关联矩阵 \(B\)（\(n\) 点 ×\(m\) 边）。<strong>基尔霍夫电流定律 KCL</strong>说每个节点净流为零，即电流向量 \(i\in\operatorname{Nul}B\)（圈空间，\(\dim=m-n+c\)）；<strong>基尔霍夫电压定律 KVL</strong>说电压来自节点电位差 \(v=B^\top\phi\in\operatorname{Row}B\)（割空间，\(\dim=n-c\)）。两个子空间正交互补，维数相加 \((m-n+c)+(n-c)=m\) = 边数。整张电路的解结构，就是这四个子空间的几何——线性代数与电路理论在此完美对接。</p>
+      </div>
+    </div>
+    <div class="graph-note">
+      <div class="gh">🔗 图论接口 · 零空间 = 圈空间，毫不抽象</div>
+      <p>例 3 会具体算一个三角形图的关联矩阵零空间，你会看到零空间向量 \((1,1,1)\) 就是"沿三角形绕一圈的单位环流"——它满足每个节点电流守恒。抽象的"\(Ax=0\) 的解"，在图上就是一个看得见的回路。</p>
+    </div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-head"><span class="dot"></span>交互实验 · 列空间 vs 零空间（2×2）</div>
+    <div class="lab-body">
+      <canvas id="nsCv" class="plane" width="1000" height="800"></canvas>
+      <div class="lab-side">
+        <p class="hint">编辑 \(2\times2\) 矩阵 \(A\)。蓝/绿为两列；浅色阴影 = 列空间；红线 = 零空间。把它改成奇异（如让两列成比例、det=0），看列空间塌成一条直线、同时零空间从一个点"长出"一条直线。</p>
+        <div class="matgrid" style="grid-template-columns:repeat(2,56px)">
+          <input id="nsa" value="1"><input id="nsb" value="2"><input id="nsc" value="2"><input id="nsd" value="4">
+        </div>
+        <div class="readout" id="nsOut"></div>
+        <div class="ctrl">
+          <button class="btn" data-ns="full">满秩例</button>
+          <button class="btn" data-ns="sing">奇异例</button>
+          <button class="btn" data-ns="zero">零矩阵</button>
+        </div>
+        <p class="hint">注意守恒：秩 + 零化度恒 = 2。满秩时列空间=整个平面、零空间={0}；秩 1 时各占一条线；零矩阵时列空间塌成点、零空间撑满平面。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>求列空间与零空间的基<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>\(A=\begin{pmatrix}1&amp;2&amp;1\\2&amp;4&amp;3\end{pmatrix}\)，求 \(\operatorname{Col}A\)、\(\operatorname{Nul}A\) 的基及秩、零化度。</p>
+          <div class="think">思考过程</div>
+          <p>化 RREF：\(R_2-2R_1=(0,0,1)\)，再 \(R_1-R_2\)，得 \(\begin{pmatrix}1&amp;2&amp;0\\0&amp;0&amp;1\end{pmatrix}\)。主元列是第 1、3 列。</p>
+          <p><strong>列空间基</strong>取<em>原矩阵</em>第 1、3 列：\(\{(1,2)^\top,(1,3)^\top\}\)，秩 \(=2\)，即整个 \(\mathbb R^2\)。<br>
+          <strong>零空间</strong>：自由变量 \(x_2\)。由 RREF 读 \(x_1=-2x_2,\ x_3=0\)；取 \(x_2=1\) 得基础解 \((-2,1,0)^\top\)。零化度 \(=1\)。验证 \(2+1=3=n\) ✓。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>列空间基一定取<strong>原矩阵</strong>的主元列，不能取 RREF 的列！RREF 的列空间和原矩阵不一样（行变换会改变列空间），只有"哪几列是主元列"这个信息可继承。这是本节最高频的错误。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>判断 b 是否可达<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>\(A=\begin{pmatrix}1&amp;2\\2&amp;4\end{pmatrix}\)。问 \(b_1=(1,2)^\top\)、\(b_2=(1,3)^\top\) 哪个在 \(\operatorname{Col}A\) 中？</p>
+          <div class="think">思考过程</div>
+          <p>两列 \((1,2)^\top\) 与 \((2,4)^\top\) 平行（后者 = 前者 ×2），故 \(\operatorname{Col}A=\operatorname{span}\{(1,2)^\top\}\)，是一条直线。\(b_1=(1,2)^\top\) 正好在这条线上 → 可达（\(Ax=b_1\) 有解）；\(b_2=(1,3)^\top\) 不与 \((1,2)^\top\) 共线 → 不在列空间 → 不可达（无解）。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>当矩阵奇异时，列空间是<strong>低维</strong>的（这里是一条线，不是整个平面）。别想当然地以为"2×2 矩阵的列空间就是 ℝ²"——只有满秩才是。判断 \(b\) 可达，要看它是否落在这个可能很"瘦"的子空间里。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>图的关联矩阵零空间 = 回路<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>三角形图（顶点 1,2,3；有向边 \(e_1{:}1\!\to\!2,\ e_2{:}2\!\to\!3,\ e_3{:}3\!\to\!1\)）的关联矩阵 \(B=\begin{pmatrix}-1&amp;0&amp;1\\1&amp;-1&amp;0\\0&amp;1&amp;-1\end{pmatrix}\)（行=点，列=边，边从哪出取 \(-1\)、进哪取 \(+1\)）。求 \(\operatorname{Nul}B\) 并解释其图论含义。</p>
+          <div class="think">思考过程</div>
+          <p>解 \(Bx=\mathbf 0\)：三行分别给 \(-x_1+x_3=0,\ x_1-x_2=0,\ x_2-x_3=0\)，联立得 \(x_1=x_2=x_3\)。故 \(\operatorname{Nul}B=\operatorname{span}\{(1,1,1)^\top\}\)，维数 \(=1\)。代入公式 \(\dim=m-n+c=3-3+1=1\) ✓。</p>
+          <p><strong>含义：</strong>向量 \((1,1,1)\) 表示"在三条边上各通 1 单位、沿三角形绕一圈"的环流，它在每个节点都满足"流入 = 流出"（KCL）。这就是该图<strong>唯一的独立回路</strong>。抽象的零空间，在图上是一个能用手指画出来的圈。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>关联矩阵每一列（一条边）必须恰有一个 \(+1\) 和一个 \(-1\)（有向边的两端），其余为 0。写错方向会让零空间算错。另外别把"零空间维数 1"理解成"只有一个解"——它是一维子空间，含无穷多解（\((c,c,c)\) 对任意 \(c\)），只是被一个向量张成。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>\(A\) 是 \(5\times7\) 矩阵，\(\operatorname{rank}A=4\)。则 \(\dim\operatorname{Nul}A\) 等于？</p>
+    <div class="opt">A. 1　　B. 2　　C. 3　　D. 4</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>C。</b>秩-零化度定理：\(\dim\operatorname{Nul}A=n-\operatorname{rank}A\)，其中 \(n\) = <strong>列数 = 7</strong>（不是行数！），故 \(7-4=3\)。最常见的错误是用行数 5 去减得 1（选 A）——零空间住在 \(\mathbb R^n\)（输入空间），维数公式里的 \(n\) 永远是列数。</div>
+    </details>
+  </div>
+</section>
+
+<section class="summary-box" id="summary">
+  <h3>本章小结</h3>
+  <ol>
+    <li><strong>行阶梯形 / RREF</strong>是消元的标准结果；RREF <strong>唯一</strong>，故"秩 = 主元数"是与算法无关的不变量。</li>
+    <li><strong>Rouché–Capelli 判据</strong>：相容 ⟺ \(\operatorname{rank}A=\operatorname{rank}[A|b]\)；唯一 ⟺ \(\operatorname{rank}A=n\)。本质是"\(Ax=b\) 有解 ⟺ \(b\in\operatorname{Col}A\)"。</li>
+    <li><strong>解的结构</strong>：全部解 = 特解 \(x_p\) + 零空间 \(\operatorname{Nul}A\)，是一张仿射平面。</li>
+    <li><strong>四个基本子空间</strong>与<strong>秩-零化度定理</strong> \(\operatorname{rank}+\operatorname{nullity}=n\)：列空间=可达范围，零空间=解的自由度。求基时列空间取原矩阵主元列。</li>
+    <li>图论接口：关联矩阵的 <strong>零空间 = 圈空间(KCL)</strong>、<strong>行空间 = 割空间(KVL)</strong>，正交互补，维数相加 = 边数。</li>
+  </ol>
+</section>
+
+<div class="chap-nav">
+  <a class="prev" href="chapter2.html"><span class="dir">◂ 上一章</span><div class="t">第二章 · 矩阵</div></a>
+  <a class="next" href="chapter4.html"><span class="dir">下一章 ▸</span><div class="t">第四章 · 行列式</div></a>
+</div>
+
+</main>
+</div>
+<div class="chop"><img src="assets/built-by-jamespan.png" alt="Built by JamesPAN · Conçu par JamesPAN"></div>
+</div>
+</body>
+</html>

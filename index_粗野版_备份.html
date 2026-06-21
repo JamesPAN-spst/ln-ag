@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>线性代数详解 · 总目录</title>
+<link rel="stylesheet" href="assets/style.css">
+<style>
+.portal-hero{position:relative;overflow:hidden;padding:72px clamp(20px,5vw,60px) 50px;border-bottom:1px solid var(--line)}
+.portal-hero canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.5;z-index:0}
+.portal-hero .inner{position:relative;z-index:1;max-width:1100px;margin:0 auto}
+.portal-hero .kicker{font-size:13px;font-weight:700;letter-spacing:3px;color:var(--c);text-transform:uppercase}
+.portal-hero h1{font-size:clamp(30px,5vw,52px);line-height:1.15;margin:12px 0 16px;letter-spacing:-.6px}
+.portal-hero h1 em{font-style:normal;color:var(--c)}
+.portal-hero p{font-size:17px;color:var(--ink2);max-width:680px;margin:0 0 22px}
+.stats{display:flex;flex-wrap:wrap;gap:10px}
+.stats .s{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 16px;box-shadow:var(--shadow)}
+.stats .s b{color:var(--c);font-size:22px;display:block;line-height:1}
+.stats .s span{font-size:12px;color:var(--muted)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 clamp(20px,5vw,60px) 90px}
+.section-h{font-size:14px;font-weight:700;line-height:1.4;letter-spacing:1px;color:var(--c-d);text-transform:uppercase;margin:48px 0 6px}
+.section-h.first{margin-top:42px}
+.muted-line{color:var(--muted);font-size:14px;margin:0 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:18px}
+.card{position:relative;display:block;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--r);padding:24px 24px 20px;box-shadow:var(--shadow);overflow:hidden;
+  opacity:0;transform:translateY(20px);animation:rise .6s forwards}
+@keyframes rise{to{opacity:1;transform:none}}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(var(--c),var(--c-d));transform:scaleY(0);transform-origin:top;transition:.3s}
+.card:hover{border-color:var(--c);transform:translateY(-4px);box-shadow:var(--shadow-h)}
+.card:hover::before{transform:scaleY(1)}
+.card .cnum{font-family:var(--mono);font-size:42px;font-weight:800;color:var(--c-l);line-height:.85;-webkit-text-stroke:1.4px var(--c);float:right}
+.card h3{font-size:19px;margin:0 0 4px}
+.card .sub{color:var(--muted);font-size:13px;margin-bottom:14px}
+.card .kps{display:flex;flex-wrap:wrap;gap:6px;clear:both}
+.card .kp{font-size:11.5px;padding:3px 9px;border-radius:999px;background:#f0f0f4;color:var(--muted)}
+.card .kp.d{background:var(--c-l);color:var(--c-d);font-weight:600}
+.card .go{margin-top:14px;font-size:13px;color:var(--c);font-weight:700;display:inline-flex;align-items:center;gap:5px;transition:.2s}
+.card:hover .go{gap:10px}
+.card.soon{opacity:1;animation:none}
+.legend{display:flex;gap:18px;font-size:12.5px;color:var(--muted);margin:4px 0 0;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:22px;height:13px;border-radius:999px;display:inline-block}
+.legend i.d{background:var(--c-l);border:1px solid var(--c-soft)}
+.legend i.b{background:#f0f0f4}
+.note{background:linear-gradient(135deg,var(--c-ll),#fff);border:1px solid var(--c-soft);border-radius:14px;padding:18px 22px;margin:40px 0 0}
+.note b{color:var(--c-d)}
+footer{max-width:1100px;margin:0 auto;padding:30px clamp(20px,5vw,60px);color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+
+/* 首页 · 后现代编辑版 */
+.portal-hero{isolation:isolate;padding:74px clamp(22px,5vw,70px) 62px;background:var(--surface);border-bottom:4px solid var(--ink)}
+.portal-hero::before{content:"";position:absolute;right:-5vw;top:72px;width:32vw;height:21vw;min-width:300px;min-height:190px;background:var(--c);border:3px solid var(--ink);transform:rotate(8deg);z-index:0}
+.portal-hero::after{content:"08 / ∞";position:absolute;right:5vw;top:42px;padding:8px 12px;background:var(--acid);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);font:900 18px/1 var(--mono);transform:rotate(-4deg);z-index:2}
+.portal-hero canvas{opacity:.17;mix-blend-mode:multiply}
+.portal-hero .inner{max-width:1200px}
+.portal-hero .kicker{display:inline-block;padding:6px 10px;background:var(--ink);border:2px solid var(--ink);color:var(--acid);font-family:var(--mono);font-size:12px;letter-spacing:.16em}
+.portal-hero h1{display:flex;flex-direction:column;align-items:flex-start;margin:30px 0 34px;font-family:"Arial Black","Microsoft YaHei",sans-serif;line-height:.86;letter-spacing:-.07em}
+.portal-hero h1 .title-primary{position:relative;z-index:1;font-size:clamp(76px,10.5vw,154px);font-weight:950;color:var(--ink);white-space:nowrap}
+.portal-hero h1 .title-secondary{position:relative;z-index:1;margin:24px 0 0 clamp(0px,13vw,165px);font-size:clamp(27px,3.6vw,48px);font-weight:900;line-height:1.08;letter-spacing:-.045em}
+.portal-hero h1 em{color:var(--c);text-decoration:none}
+.portal-hero h1 mark{display:inline-block;padding:0 .15em;background:var(--acid);border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink);color:var(--ink)}
+.portal-hero p{position:relative;z-index:1;max-width:810px;margin:0 0 30px clamp(0px,13vw,165px);padding:16px 20px;background:rgba(255,254,248,.94);border-left:8px solid var(--c);font-size:16px;color:var(--ink)}
+.stats{position:relative;z-index:1;margin-left:clamp(0px,13vw,165px);gap:0}
+.stats .s{min-width:138px;padding:13px 16px;background:#fff;border:2px solid var(--ink);border-right:0;border-radius:0;box-shadow:none}
+.stats .s:last-child{border-right:2px solid var(--ink)}
+.stats .s:nth-child(2){background:var(--acid)}
+.stats .s:nth-child(4){background:var(--ink)}
+.stats .s:nth-child(4) b,.stats .s:nth-child(4) span{color:#fff}
+.stats .s b{color:var(--ink);font:900 27px/1 var(--mono)}
+.stats .s span{color:var(--ink);font-family:var(--mono)}
+
+.wrap{max-width:1200px;padding:0 clamp(22px,4vw,48px) 100px;background:rgba(241,241,236,.76)}
+.section-h{display:flex;align-items:center;gap:18px;margin:62px 0 8px;color:var(--ink);font-family:"Arial Black","Microsoft YaHei",sans-serif;font-size:clamp(24px,3vw,36px);font-weight:950;letter-spacing:-.04em;text-transform:none}
+.section-h::after{content:"";height:8px;flex:1;background:var(--ink)}
+.section-h.first{margin-top:54px}
+.muted-line{max-width:760px;color:var(--ink);font-size:15px}
+.legend{gap:0;color:var(--ink);font-family:var(--mono);font-size:12px}
+.legend span{padding:5px 9px;border:1px solid var(--ink);background:#fff}
+.legend i{width:16px;height:16px;border-radius:0}
+.legend i.d{background:var(--acid);border:1px solid var(--ink)}
+.legend i.b{background:var(--ink)}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px}
+.card{min-height:228px;padding:32px 30px 26px;background:var(--surface);border:3px solid var(--ink);border-radius:0;box-shadow:9px 9px 0 var(--c);animation:rise .45s forwards;transition:.12s}
+.card:nth-child(even){box-shadow:9px 9px 0 var(--acid)}
+.card::before{left:-3px;top:-3px;bottom:auto;width:calc(100% + 6px);height:12px;background:var(--c);border-bottom:3px solid var(--ink);transform:scaleX(0);transform-origin:left}
+.card:hover{border-color:var(--ink);transform:translate(-5px,-5px);box-shadow:14px 14px 0 var(--ink)}
+.card:hover::before{transform:scaleX(1)}
+.card .cnum{position:absolute;right:18px;top:24px;float:none;color:transparent;font-family:"Arial Black",sans-serif;font-size:92px;line-height:.8;-webkit-text-stroke:2px var(--c);opacity:.75}
+.card h3{position:relative;z-index:1;max-width:75%;margin:10px 0 5px;font-family:"Arial Black","Microsoft YaHei",sans-serif;font-size:clamp(24px,2.5vw,32px);font-weight:950;line-height:1.05;letter-spacing:-.04em}
+.card .sub{position:relative;z-index:1;color:var(--ink);font-family:var(--mono);font-size:12px}
+.card .kps{position:relative;z-index:1;gap:7px}
+.card .kp{padding:4px 8px;background:#fff;border:1px solid var(--ink);border-radius:0;color:var(--ink);font-family:var(--mono)}
+.card .kp.d{background:var(--acid);border:1px solid var(--ink);color:var(--ink)}
+.card .go{position:relative;z-index:1;margin-top:18px;padding:5px 10px;background:var(--ink);color:#fff;font-family:var(--mono);font-weight:800}
+.card:hover .go{background:var(--c)}
+.note{margin-top:54px;padding:24px 26px;background:var(--ink);border:3px solid var(--c);border-radius:0;box-shadow:9px 9px 0 var(--acid);color:#fff}
+.note b{color:var(--acid)}
+footer{max-width:none;margin:0;padding:28px max(24px,calc((100vw - 1100px)/2));background:var(--ink);border-top:4px solid var(--c);color:#fff;font-family:var(--mono)}
+
+@media(max-width:760px){
+  .portal-hero{padding:58px 20px 46px}
+  .portal-hero::before{right:-45%;top:105px}
+  .portal-hero::after{right:18px;top:24px}
+  .portal-hero h1{margin-top:26px}
+  .portal-hero h1 .title-primary{font-size:clamp(58px,19vw,90px);white-space:normal}
+  .portal-hero h1 .title-secondary{margin:18px 0 0;font-size:clamp(25px,8vw,38px)}
+  .portal-hero p,.stats{margin-left:0}
+  .stats{display:grid;grid-template-columns:1fr 1fr}
+  .stats .s{min-width:0;border:2px solid var(--ink);margin:-1px 0 0 -1px}
+  .grid{grid-template-columns:1fr}
+  .card{min-height:210px;box-shadow:6px 6px 0 var(--c)}
+  .section-h{align-items:flex-end}
+  .section-h::after{height:5px}
+}
+
+/* 旧报纸版：首页与正文使用同一内容轴 */
+.portal-hero{padding:74px 0 62px;background:rgba(222,204,163,.9)}
+.portal-hero .inner{max-width:1200px;padding-inline:clamp(22px,4vw,48px)}
+.portal-hero::before{background:#536269;opacity:.78}
+.portal-hero::after{background:#aa985f;box-shadow:6px 6px 0 #51432f}
+.portal-hero canvas{opacity:.09;filter:grayscale(1) sepia(.6)}
+.portal-hero .kicker{background:var(--ink);color:#d3c390}
+.portal-hero h1 em{color:#536269}
+.portal-hero h1 mark{background:#aa985f;box-shadow:5px 5px 0 #51432f}
+.portal-hero p{background:rgba(224,207,166,.88);border-left-color:#536269}
+.stats .s{background:rgba(225,209,170,.94)}
+.stats .s:nth-child(2){background:#aa985f}
+.stats .s:nth-child(4){background:var(--ink)}
+.stats .s:nth-child(4) b,.stats .s:nth-child(4) span{color:#e8ddc1}
+.wrap{background:rgba(205,184,137,.17)}
+.legend span{background:rgba(224,207,166,.9)}
+.legend i.d{background:#aa985f}
+.card{background:rgba(225,209,170,.95);box-shadow:9px 9px 0 #536269}
+.card:nth-child(even){box-shadow:9px 9px 0 #796746}
+.card::before{background:#536269}
+.card .cnum{-webkit-text-stroke-color:#536269}
+.card .kp{background:rgba(231,216,179,.9)}
+.card .kp.d{background:#aa985f}
+.card:hover{box-shadow:14px 14px 0 #3f3528}
+.card:hover .go{background:#536269}
+.note{background:var(--ink);border-color:#536269;box-shadow:9px 9px 0 #8d7a4f;color:#e8ddc1}
+.note b{color:#c8b982}
+footer{background:#2c271f;border-top-color:#536269;color:#d8caab}
+
+@media(max-width:760px){
+  .portal-hero{padding:58px 0 46px}
+  .portal-hero .inner{padding-inline:20px}
+  .card{box-shadow:6px 6px 0 #536269}
+}
+</style>
+</head>
+<body>
+<div class="paper-sheet">
+<div id="progress"></div>
+
+<header class="portal-hero">
+  <canvas id="heroCanvas"></canvas>
+  <div class="inner">
+    <div class="kicker">Linear Algebra · 交互式详解</div>
+    <h1>
+      <span class="title-primary">线性代数</span>
+      <span class="title-secondary"><em>看得见</em>，<em>动得了</em> / 并通向<mark>图论</mark></span>
+    </h1>
+    <p>八章内容，从向量空间一路走到图的谱理论。你标注需要精讲的知识点会逐条展开：<b>定义 → 一步步的证明 → 工程应用（带具体例子）→ 含易错点的例题 → 可拖拽的交互实验</b>。其余知识点做核心速览，串起主线。</p>
+    <div class="stats">
+      <div class="s"><b>8</b><span>章节 · 独立页面</span></div>
+      <div class="s"><b>30+</b><span>精讲知识点</span></div>
+      <div class="s"><b>20+</b><span>交互实验</span></div>
+      <div class="s"><b>★</b><span>图论接口贯穿</span></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <h2 class="section-h first">基础主干 · 第一—四章</h2>
+  <p class="muted-line">向量空间、矩阵、线性方程组、行列式——所有后续内容的语言与工具。</p>
+  <div class="legend">
+    <span><i class="d"></i>精讲知识点（含证明/工程/例题/实验）</span>
+    <span><i class="b"></i>核心速览</span>
+  </div>
+  <div class="grid" style="margin-top:14px">
+    <a class="card" href="chapter1.html" style="animation-delay:.02s">
+      <div class="cnum">1</div><h3>向量与向量空间</h3><div class="sub">坐标系、自由度与张成</div>
+      <div class="kps"><span class="kp">1.1–1.3 速览</span><span class="kp d">1.4 基与维数</span><span class="kp d">1.5 坐标变换</span></div>
+      <div class="go">进入本章 →</div>
+    </a>
+    <a class="card" href="chapter2.html" style="animation-delay:.06s">
+      <div class="cnum">2</div><h3>矩阵</h3><div class="sub">线性变换的坐标表示</div>
+      <div class="kps"><span class="kp">2.1 速览</span><span class="kp d">2.2 特殊矩阵</span><span class="kp d">2.3 转置与逆</span><span class="kp d">2.4 分块矩阵</span></div>
+      <div class="go">进入本章 →</div>
+    </a>
+    <a class="card" href="chapter3.html" style="animation-delay:.1s">
+      <div class="cnum">3</div><h3>线性方程组</h3><div class="sub">解的存在、唯一与结构</div>
+      <div class="kps"><span class="kp">3.1 速览</span><span class="kp d">3.2 行阶梯形</span><span class="kp d">3.3 解的存在唯一性</span><span class="kp d">3.4 零空间与列空间</span></div>
+      <div class="go">进入本章 →</div>
+    </a>
+    <a class="card" href="chapter4.html" style="animation-delay:.14s">
+      <div class="cnum">4</div><h3>行列式</h3><div class="sub">体积、定向与可逆性</div>
+      <div class="kps"><span class="kp d">4.1 定义与几何</span><span class="kp">4.2 速览</span><span class="kp d">4.3 克拉默法则</span><span class="kp d">4.4 行列式与体积</span></div>
+      <div class="go">进入本章 →</div>
+    </a>
+  </div>
+
+  <h2 class="section-h">通向谱与图 · 第五—八章</h2>
+  <p class="muted-line">特征值打开"对角化"的大门，内积与谱定理给出最优结构，最后落到图论的邻接与拉普拉斯谱。</p>
+  <div class="grid">
+    <a class="card" href="chapter5.html" style="animation-delay:.02s">
+      <div class="cnum">5</div><h3>特征值与特征向量</h3><div class="sub">不变方向与对角化</div>
+      <div class="kps"><span class="kp d">5.1 定义</span><span class="kp d">5.2 特征多项式</span><span class="kp d">5.3 对角化</span><span class="kp d">5.4 相似矩阵</span></div>
+      <div class="go">进入本章 →</div>
+    </a>
+    <a class="card" href="chapter6.html" style="animation-delay:.06s">
+      <div class="cnum">6</div><h3>内积空间</h3><div class="sub">长度、角度与最优逼近</div>
+      <div class="kps"><span class="kp d">6.1 内积与范数</span><span class="kp d">6.2 正交性</span><span class="kp d">6.3 Gram-Schmidt</span><span class="kp d">6.4 投影与最小二乘</span></div>
+      <div class="go">进入本章 →</div>
+    </a>
+    <a class="card" href="chapter7.html" style="animation-delay:.1s">
+      <div class="cnum">7</div><h3>谱定理与矩阵分解</h3><div class="sub">对称的力量 · SVD</div>
+      <div class="kps"><span class="kp d">7.1 谱定理</span><span class="kp d">7.2 正定矩阵</span><span class="kp d">7.3 SVD</span><span class="kp d">7.4 QR 分解</span></div>
+      <div class="go">进入本章 →</div>
+    </a>
+    <a class="card" href="chapter8.html" style="animation-delay:.14s">
+      <div class="cnum">8</div><h3>图论中的线性代数</h3><div class="sub">邻接 · 拉普拉斯 · 谱聚类</div>
+      <div class="kps"><span class="kp d">8.1 矩阵表示</span><span class="kp d">8.2 拉普拉斯</span><span class="kp d">8.3 谱图理论</span><span class="kp d">8.4 随机游走/PageRank</span><span class="kp d">8.5 谱聚类</span></div>
+      <div class="go">进入本章 →</div>
+    </a>
+  </div>
+
+  <div class="note">
+    <p style="margin:0"><b>建议路线：</b>若只为理解图论背后的线代，可走"专题路线"——先快速过 1.4 / 3.4（子空间）、再重点读 <b>第 5 章（特征值）→ 第 7 章（谱定理）→ 第 8 章（图谱）</b>，其余按需回查。每页内有左侧知识点导航与上一章/下一章链接，可随时跳转。</p>
+  </div>
+</main>
+
+<footer>
+  线性代数详解 · 单一主色设计 · 公式由 MathJax 渲染（首次打开需联网加载）· 交互实验基于原生 Canvas，可离线运行。
+</footer>
+
+<script src="assets/lab.js" defer></script>
+</div>
+</body>
+</html>

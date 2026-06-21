@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第一章 向量与向量空间 · 线性代数详解</title>
+<link rel="stylesheet" href="assets/style.css">
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)'],['$','$']],displayMath:[['\\[','\\]'],['$$','$$']]},svg:{fontCache:'global'}};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" async></script>
+<script src="assets/lab.js" defer></script>
+</head>
+<body>
+<div class="paper-sheet">
+<div id="progress"></div>
+
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" type="button" aria-label="目录" aria-controls="aside" aria-expanded="false">☰</button>
+  <a class="home" href="index.html">◂ 总目录</a>
+  <span class="here">第一章 · 向量与向量空间</span>
+  <span class="spacer"></span>
+  <a class="chip" href="chapter2.html">下一章：矩阵 ▸</a>
+</header>
+
+<div class="layout">
+<aside id="aside" aria-label="本章目录">
+  <div class="toc-title">本章知识点</div>
+  <nav id="nav">
+    <a href="#s11">1.1–1.3 核心速览</a>
+    <a href="#s14" class="detail">1.4 基与维数</a>
+    <a href="#s15" class="detail">1.5 坐标变换</a>
+    <a href="#summary">本章小结</a>
+  </nav>
+</aside>
+
+<main>
+<header class="hero">
+  <canvas id="heroCanvas"></canvas>
+  <div class="inner">
+    <div class="kicker">第一章</div>
+    <h1>向量与<em>向量空间</em></h1>
+    <div class="question">
+      <div class="q-label">本章要回答的问题</div>
+      <p>当我们说一个向量是 \((3,5)\) 时，这两个数字其实是"在某一套坐标尺子下量出来的读数"。那么——<strong>一套合格的坐标尺子（基）需要满足什么条件？同一个向量换一把尺子，读数会怎样变化？</strong></p>
+    </div>
+    <p class="lead">这两个问题看似平常，却是整个线性代数的地基。基决定了"用几个数、怎样的数"才能不重不漏地描述空间里的每个对象；坐标变换则告诉我们，当观察角度改变时，同一个客观对象的描述如何随之改写。图论里我们后面会反复"换一套基去看一个图"（比如换到拉普拉斯的特征向量基），源头就在这里。</p>
+    <div class="roadmap">
+      <span class="step">先厘清<b>线性无关与张成</b>这两块基石</span><span class="arr">→</span>
+      <span class="step">用它们定义<b>基与维数</b>，并证明维数唯一</span><span class="arr">→</span>
+      <span class="step">理解换基时<b>坐标如何变换</b></span>
+    </div>
+  </div>
+</header>
+
+<!-- 1.1-1.3 速览 -->
+<section class="topic brief" id="s11">
+  <h2 class="kp"><span class="id">1.1–1.3</span> 向量 · 向量空间 · 线性相关性 <span class="badge-brief">核心速览</span></h2>
+  <p class="lead">在进入"基"之前，我们需要三块预备件。它们你大概率已经会了，这里只把后面要反复用到的"接口"擦亮。</p>
+
+  <p><strong>向量与运算。</strong>\(\mathbb R^n\) 里的向量在加法（首尾相接）和数乘（沿方向伸缩）下封闭。这两种运算是一切的起点：线性代数研究的，正是"加法 + 数乘"这一套结构能推出的所有结论。</p>
+
+  <p><strong>向量空间与子空间。</strong>把"满足那 8 条公理（加法交换、结合、有零元与负元；数乘的两条分配律、结合律、单位律）的集合"抽象出来，就是<span class="def" style="display:inline;padding:2px 8px">向量空间</span>。判断一个子集 \(W\) 是不是<strong>子空间</strong>，不必查全 8 条，只需三件事：含零向量、对加法封闭、对数乘封闭。直觉上，子空间就是"过原点、不弯曲、向四面八方无限延展"的那种平直集合——直线、平面，以及它们的高维推广。</p>
+
+  <p><strong>线性相关与无关。</strong>这是本章真正的主角之一。一组向量 \(\{v_1,\dots,v_k\}\) 称为<strong>线性无关</strong>，当且仅当方程 \(c_1v_1+\cdots+c_kv_k=\mathbf 0\) 只有全零解。换一种说法更好记：无关 = "谁也无法被其余向量线性表示"，即组里没有冗余。一旦某个向量能被别人凑出来，它就是多余的，这组就"相关"了。</p>
+
+  <div class="callout"><div class="k">🔗</div><div class="t"><b>图论预告：</b>一个图里若干条边对应的关联向量是否线性相关，恰好对应"这些边是否围成了回路"。无关 ↔ 无圈（森林），相关 ↔ 含圈。3.4 节会把这件事讲透。</div></div>
+</section>
+
+<!-- 1.4 基与维数 -->
+<section class="topic" id="s14">
+  <h2 class="kp"><span class="id">1.4</span> 基与维数 <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">为什么我们总能用恰好两个数 \((x,y)\) 描述平面上的点，多一个嫌冗余、少一个又不够？这个"恰到好处的最小描述集"就是<strong>基</strong>，它的元素个数就是<strong>维数</strong>。基把"几何空间"翻译成"一串坐标数字"，是线性代数能用计算机算的根本原因。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>定义</div>
+    <div class="def">
+      <p>向量空间 \(V\) 的一组向量 \(\mathcal B=\{b_1,\dots,b_n\}\) 称为 \(V\) 的<span class="name">基</span>，若它同时满足两个条件：</p>
+      <p>① <strong>线性无关</strong>（没有冗余）；② <strong>张成 \(V\)</strong>，即 \(\operatorname{span}\mathcal B=V\)（不遗漏任何向量）。</p>
+      <p>基中向量的个数 \(n\) 称为 \(V\) 的<span class="name">维数</span>，记作 \(\dim V\)。</p>
+    </div>
+    <p class="bridge">这两个条件像一对"夹逼"：张成保证"够用、不遗漏"，无关保证"精简、不浪费"。二者合起来带来一个极漂亮的结论——\(V\) 中<em>每一个</em>向量都能<em>唯一</em>地写成 \(b_i\) 的线性组合，这串唯一的系数就是它在 \(\mathcal B\) 下的<strong>坐标</strong>。唯一性正是"坐标"这个概念能成立的前提：如果同一个点有两套坐标，那坐标系就废了。</p>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>坐标的唯一性（先证一个"小而关键"的结论）</div>
+    <div class="theorem">
+      <div class="th-head">命题 1　基 ⇒ 坐标唯一</div>
+      <div class="th-body">
+        <p>若 \(\mathcal B=\{b_1,\dots,b_n\}\) 是基，则每个 \(v\in V\) 写成 \(v=\sum c_ib_i\) 的方式唯一。</p>
+        <div class="proof">
+          <ol class="steps">
+            <li><b>存在性</b>来自"张成"：因为 \(\operatorname{span}\mathcal B=V\)，所以至少有一种写法 \(v=\sum c_ib_i\)。</li>
+            <li><b>假设有两种写法</b>：设 \(v=\sum c_ib_i=\sum c_i'b_i\)。我们要证它们其实相同。</li>
+            <li><b>相减</b>：两式相减得 \(\sum (c_i-c_i')\,b_i=\mathbf 0\)。</li>
+            <li><b>动用"无关"</b>：因为 \(\{b_i\}\) 线性无关，齐次组合等于零向量只能全零，故每个 \(c_i-c_i'=0\)，即 \(c_i=c_i'\)。两种写法逐项相等。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p class="hint">看清楚了吗：是"无关"在保唯一，"张成"在保存在。少任何一个，坐标系都立不住。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>核心定理：维数是良定义的</div>
+    <p class="bridge">我们脱口而出"平面是 2 维"，可凭什么不同的人选不同的基，数出来的个数一定一样？这需要证明。整个证明的引擎是下面这条"用新向量替换旧向量"的引理。</p>
+    <div class="theorem">
+      <div class="th-head">引理（Steinitz 替换引理）</div>
+      <div class="th-body">
+        <p>若 \(\{v_1,\dots,v_m\}\) 线性无关，且每个 \(v_i\) 都落在 \(\operatorname{span}\{w_1,\dots,w_p\}\) 中，则必有 \(m\le p\)。</p>
+        <div class="proof">
+          <ol class="steps">
+            <li><b>把 \(v_1\) 拆开</b>：\(v_1=\sum_j a_jw_j\)。由于 \(v_1\ne\mathbf 0\)（无关组不含零向量），至少有一个系数非零，不妨 \(a_1\ne0\)。</li>
+            <li><b>解出一个旧向量</b>：从上式解出 \(w_1\)，它能用 \(v_1,w_2,\dots,w_p\) 表示。于是把 \(w_1\) 换成 \(v_1\) 后，张成的集合不变：\(\operatorname{span}\{v_1,w_2,\dots,w_p\}=\operatorname{span}\{w_1,\dots,w_p\}\)。</li>
+            <li><b>换入 \(v_2\)</b>：把 \(v_2\) 用现有的 \(\{v_1,w_2,\dots,w_p\}\) 表示。其中 \(w\) 们的系数不可能全为零——否则 \(v_2\) 就成了 \(v_1\) 的倍数，与无关矛盾。挑一个系数非零的 \(w\)，用 \(v_2\) 把它换掉。</li>
+            <li><b>不断重复</b>：每一步都"换进一个 \(v\)、换出一个 \(w\)"。由于无关的 \(v\) 总能找到可换的 \(w\)，这个过程只会因 <em>\(w\) 先被用完</em> 而停止。这意味着 \(v\) 的个数不可能超过 \(w\) 的个数，即 \(m\le p\)。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+    <div class="theorem">
+      <div class="th-head">定理　任意两组基等势</div>
+      <div class="th-body">
+        <p>有限维空间 \(V\) 的任意两组基含有相同数目的向量。</p>
+        <div class="proof">
+          <ol class="steps">
+            <li>设 \(\mathcal B=\{b_1,\dots,b_n\}\) 与 \(\mathcal C=\{c_1,\dots,c_m\}\) 都是基。</li>
+            <li><b>把 \(\mathcal B\) 当"无关组"、\(\mathcal C\) 当"张成组"</b>：\(\mathcal B\) 无关，且每个 \(b_i\in V=\operatorname{span}\mathcal C\)，由引理得 \(n\le m\)。</li>
+            <li><b>交换角色</b>：\(\mathcal C\) 无关，且每个 \(c_j\in V=\operatorname{span}\mathcal B\)，再用一次引理得 \(m\le n\)。</li>
+            <li>两个不等式合起来：\(m=n\)。于是"维数"这个数与基的选取无关，是空间本身的属性。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p class="hint"><b>实用推论：</b>在已知 \(\dim V=n\) 的空间里，任意 \(n\) 个线性无关的向量自动张成 \(V\)（从而成基）；任意 \(n\) 个张成 \(V\) 的向量也自动无关（从而成基）。换言之，个数一旦"卡在维数上"，"无关"与"张成"二者只需验一个。这条推论能省掉大量验证工作。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <p class="lead">维数不是抽象符号，它就是工程里反复出现的"自由度""信息量""独立约束数"。下面三个场景把"概念 → 工程量 → 真实做法"走一遍。</p>
+
+      <div class="case">
+        <div class="case-h">① 控制系统：维数 = 状态自由度，直接定传感器数量</div>
+        <div class="flow">物理系统 → 状态空间维数 n → 至少需要 n 个独立观测量</div>
+        <p>一个倒立摆的状态是"角度 + 角速度 + 小车位置 + 小车速度"，状态空间 \(\dim=4\)。这告诉工程师：要完全确定系统此刻的状态，<strong>至少</strong>需要 4 个相互独立的测量。若你只装了 3 个传感器，无论多精密，都有一个自由度"看不见"（不可观测）。维数在这里是硬约束，先于任何算法。</p>
+      </div>
+
+      <div class="case">
+        <div class="case-h">② 数据降维（PCA）：把 n 维基换成"信息量递减"的 k 维基</div>
+        <div class="flow">原始数据 ℝⁿ → 找一组正交基 → 只留前 k 个方向 → 压缩到 ℝᵏ</div>
+        <p>一张 \(100\times100\) 的人脸图本是 \(10000\) 维向量，但所有人脸其实挤在一个低得多的子空间里。PCA 为这个子空间找一组基（"特征脸"），保留前 \(k\approx 50\) 个方向就能重建得相当好——\(\dim\) 从一万降到几十，存储与计算量随之骤降。第 5、6 章会告诉你这组"最优基"具体怎么算出来。</p>
+      </div>
+
+      <div class="case">
+        <div class="case-h">③ 图论：维数把"独立回路数"变成可数的几何量</div>
+        <div class="flow">连通图 (n 点, m 边) → 圈空间维数 = m − n + 1</div>
+        <p>给定一个连通图，它的"独立回路"有多少个？答案是圈空间的维数 \(m-n+1\)。做法极具操作性：随便取一棵生成树（\(n-1\) 条边、无圈），剩下的 \(m-(n-1)\) 条"非树边"每加一条就恰好闭合出一个回路，这些回路构成圈空间的一组基。比如一个 6 点 9 边的连通图，独立回路数 \(=9-6+1=4\)。电路分析里"需要列几个独立的回路电压方程"，问的就是这个维数。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-head"><span class="dot"></span>交互实验 · 拖动基向量，看坐标与张成</div>
+    <div class="lab-body">
+      <canvas id="basisCv" class="plane" width="1000" height="800"></canvas>
+      <div class="lab-side">
+        <p class="hint">拖动蓝色 \(b_1\)、绿色 \(b_2\)（一组基）或红色目标点 \(t\)。程序实时求解 \(t=\alpha b_1+\beta b_2\)，并画出由这组基张成的"斜网格"——网格的每个交点都是整数坐标。</p>
+        <div class="readout" id="basisOut"></div>
+        <div class="ctrl">
+          <button class="btn" id="basisReset">重置</button>
+          <button class="btn" id="basisDep">演示线性相关</button>
+        </div>
+        <p class="hint">点"演示线性相关"，让 \(b_1\parallel b_2\)：此时 \(\det=0\)，两向量只张成一条直线，红点的坐标要么无解要么不唯一——这就是"不构成基"的几何画面。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+
+      <details class="ex"><summary><span class="num">例 1</span>验证是基并求坐标<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>证明 \(\mathcal B=\{(1,0),(1,1)\}\) 是 \(\mathbb R^2\) 的基，并求 \((3,5)\) 在 \(\mathcal B\) 下的坐标。</p>
+          <div class="think">思考过程</div>
+          <p>第一步，验无关：设 \(c_1(1,0)+c_2(1,1)=\mathbf 0\)，即 \((c_1+c_2,\,c_2)=(0,0)\)，逐分量得 \(c_2=0\) 再得 \(c_1=0\)，只有零解，故无关。第二步，借推论收尾：\(\mathbb R^2\) 是 2 维，2 个无关向量自动成基，<em>不必再验张成</em>。第三步，求坐标即解 \(\alpha(1,0)+\beta(1,1)=(3,5)\)：第二分量给 \(\beta=5\)，第一分量给 \(\alpha+\beta=3\Rightarrow\alpha=-2\)。</p>
+          <p>所以 \([(3,5)]_{\mathcal B}=(-2,5)\)。回代验证：\(-2(1,0)+5(1,1)=(3,5)\) ✓。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>很多人验完无关后又花力气去验张成，浪费时间——在"维数已知 = 向量个数"时，无关与张成只需验一个。另一个常见错误是把坐标 \((-2,5)\) 和原向量 \((3,5)\) 混为一谈：坐标是"在这把尺子下的读数"，只有在标准基下它才与原分量相同。</div>
+        </div>
+      </details>
+
+      <details class="ex"><summary><span class="num">例 2</span>用行列式判定是否为基<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>判断 \(\{(1,2,3),(2,5,3),(1,0,8)\}\) 是否构成 \(\mathbb R^3\) 的基。</p>
+          <div class="think">思考过程</div>
+          <p>在 3 维空间里有 3 个向量，只要它们无关就自动成基。判无关最快的办法是把它们排成矩阵算行列式：非零即无关。沿第一行展开：</p>
+          \[\det\begin{pmatrix}1&amp;2&amp;3\\2&amp;5&amp;3\\1&amp;0&amp;8\end{pmatrix}=1(5\cdot8-3\cdot0)-2(2\cdot8-3\cdot1)+3(2\cdot0-5\cdot1)=40-26-15=-1.\]
+          <p>行列式 \(=-1\ne0\)，故三向量无关，构成 \(\mathbb R^3\) 的一组基。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>余子式展开时最容易在<strong>符号</strong>上翻车：第二项前面那个 \(-\) 是棋盘符号 \((-1)^{1+2}\)，不是来自数据。建议把符号棋盘 \(\begin{smallmatrix}+&amp;-&amp;+\\-&amp;+&amp;-\\+&amp;-&amp;+\end{smallmatrix}\) 默写一遍再动手。另外，向量按行排还是按列排不影响是否为零（\(\det A=\det A^\top\)），放心。</div>
+        </div>
+      </details>
+
+      <details class="ex"><summary><span class="num">例 3</span>求子空间的基与维数（解空间）<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>求齐次方程 \(x_1+x_2+x_3+x_4=0\) 的解集 \(W\subseteq\mathbb R^4\) 的一组基与维数。</p>
+          <div class="think">思考过程</div>
+          <p>一个方程、四个未知量，自由度直觉上是 \(4-1=3\)。具体做：把 \(x_2,x_3,x_4\) 设为自由变量，则 \(x_1=-x_2-x_3-x_4\)。让每个自由变量轮流取 1、其余取 0，得到三个"基础解"：</p>
+          \[w_1=(-1,1,0,0),\quad w_2=(-1,0,1,0),\quad w_3=(-1,0,0,1).\]
+          <p>它们无关（看后三个分量恰是单位向量 \(e_2,e_3,e_4\)，不可能互相凑出），且任何解都是它们的组合，故是一组基，\(\dim W=3\)。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>① 别把"未知量个数 4"当成维数——维数是 \(n-r=4-1=3\)，要扣掉约束。② 写基础解时，务必让自由变量取"单位向量"模式（一个 1 其余 0），这样得到的解天然无关；随手乱取几个解，可能彼此相关，凑不成基。③ 解空间维数 \(=\) 自由变量个数，这点 3.4 节会上升为秩-零化度定理。</div>
+        </div>
+      </details>
+
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>在 \(\mathbb R^3\) 中取 4 个向量，关于它们的描述哪个<strong>一定</strong>正确？</p>
+    <div class="opt">A. 一定线性无关　　B. 一定张成 \(\mathbb R^3\)　　C. 一定线性相关　　D. 一定构成基</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>C。</b>\(\dim\mathbb R^3=3\)，由替换引理，无关组的个数不能超过维数 3，所以 4 个向量必然相关。A 错（4&gt;3 不可能无关）；B 不一定（4 个向量可能都挤在一个平面里，张不成整个空间）；D 错（基的个数必须恰好等于维数 3）。<br><span class="muted">陷阱辨析：B 看似"向量越多越能张成"，但若它们都落在某子空间里，再多也张不出全空间——数量多 ≠ 张成。</span></div>
+    </details>
+  </div>
+</section>
+
+<!-- 1.5 坐标变换 -->
+<section class="topic" id="s15">
+  <h2 class="kp"><span class="id">1.5</span> 坐标变换（换基） <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">同一个物理向量是客观的，但它的坐标取决于你用哪把尺子。换了基，读数就变；而新旧读数之间，由一个固定的可逆矩阵——<strong>过渡矩阵</strong>——精确联系。把这件事弄清楚，对角化（第 5 章）和图谱方法（第 8 章）就都只是"换一把特别好用的尺子"而已。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>定义</div>
+    <div class="def">
+      <p>设 \(\mathcal B=\{b_1,\dots,b_n\}\) 与 \(\mathcal C=\{c_1,\dots,c_n\}\) 都是 \(V\) 的基。<span class="name">过渡矩阵</span>（换基矩阵）\(P_{\mathcal C\leftarrow\mathcal B}\) 的<strong>第 \(j\) 列</strong>，定义为旧基向量 \(b_j\) 在新基 \(\mathcal C\) 下的坐标。它满足核心公式</p>
+      \[[v]_{\mathcal C}=P_{\mathcal C\leftarrow\mathcal B}\,[v]_{\mathcal B}.\]
+      <p>特别地，当 \(\mathcal C\) 取标准基时，\(P\) 的各列就是 \(b_j\) 本身，记 \(B=[\,b_1\ \cdots\ b_n\,]\)，于是 \(v=B[v]_{\mathcal B}\)，反过来 \([v]_{\mathcal B}=B^{-1}v\)。</p>
+    </div>
+    <p class="bridge">记忆口诀："过渡矩阵的列，装的是旧基在新基下的坐标。"为什么列对应旧基？因为矩阵乘向量 = "用向量的分量去线性组合矩阵的列"，而 \([v]_{\mathcal B}\) 的分量正是相对旧基 \(b_j\) 的，所以每个 \(b_j\) 的去向理应放在第 \(j\) 列。</p>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>过渡矩阵：存在、唯一、可逆，且互为逆</div>
+    <div class="theorem">
+      <div class="th-head">定理　\(P_{\mathcal C\leftarrow\mathcal B}\) 可逆，且 \(\big(P_{\mathcal C\leftarrow\mathcal B}\big)^{-1}=P_{\mathcal B\leftarrow\mathcal C}\)</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li><b>从坐标映射的线性性出发</b>：设 \([v]_{\mathcal B}=(\alpha_1,\dots,\alpha_n)^\top\)，即 \(v=\sum_j\alpha_j b_j\)。"取坐标"这个操作 \(v\mapsto[v]_{\mathcal C}\) 是线性的（坐标对加法、数乘都逐项进行）。</li>
+            <li><b>把线性性用上</b>：\([v]_{\mathcal C}=\big[\sum_j\alpha_j b_j\big]_{\mathcal C}=\sum_j\alpha_j[b_j]_{\mathcal C}=\big[\,[b_1]_{\mathcal C}\ \cdots\ [b_n]_{\mathcal C}\,\big]\,[v]_{\mathcal B}\)。中括号里的矩阵正是定义的 \(P\)，公式 \([v]_{\mathcal C}=P[v]_{\mathcal B}\) 得证（也顺便证了存在性）。</li>
+            <li><b>可逆性</b>：因为 \(\mathcal B\) 无关，而"取坐标"是同构（保持线性关系），所以坐标列 \([b_1]_{\mathcal C},\dots,[b_n]_{\mathcal C}\) 仍无关。\(n\) 个无关列的方阵可逆，故 \(P\) 可逆。</li>
+            <li><b>互为逆</b>：把 \(\mathcal B\) 与 \(\mathcal C\) 的角色对调，同理得到 \(P_{\mathcal B\leftarrow\mathcal C}\)。连用两次公式：\([v]_{\mathcal B}=P_{\mathcal B\leftarrow\mathcal C}[v]_{\mathcal C}=P_{\mathcal B\leftarrow\mathcal C}P_{\mathcal C\leftarrow\mathcal B}[v]_{\mathcal B}\) 对一切 \(v\) 成立，故 \(P_{\mathcal B\leftarrow\mathcal C}P_{\mathcal C\leftarrow\mathcal B}=I\)，二者互逆。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p class="hint">两个非标准基之间换坐标，有现成公式：\(P_{\mathcal D\leftarrow\mathcal B}=D^{-1}B\)（先用 \(B\) 把 \(\mathcal B\) 坐标转成标准坐标，再用 \(D^{-1}\) 转成 \(\mathcal D\) 坐标）。例 3 会用到它。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <p class="lead">换基是工程里"切换观察角度"的统一动作。三个场景看它怎么落地。</p>
+      <div class="case">
+        <div class="case-h">① 机器人 / 图形学：世界坐标系 ↔ 相机坐标系</div>
+        <div class="flow">物体在世界系的坐标 → 乘以视图矩阵（过渡矩阵）→ 相机系坐标</div>
+        <p>渲染一帧画面时，场景里每个顶点都要从"世界坐标系"换到"相机坐标系"，靠的就是一个过渡矩阵（视图矩阵 = 相机基的逆）。机器人手眼标定同理：抓取点在相机里测得，必须经过渡矩阵换算到机械臂基座坐标系，机械臂才知道往哪伸。整条流水线就是连续的换基。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② JPEG 压缩：从"像素基"换到"频率基"（DCT）</div>
+        <div class="flow">8×8 像素块 → 离散余弦变换（换基）→ 频率系数 → 丢弃高频</div>
+        <p>一个 \(8\times8\) 图像块原本用 64 个像素值描述（标准基）。JPEG 把它换到一组"频率基"上，得到 64 个频率系数。人眼对高频不敏感，于是把高频系数大胆置零再存储——压缩 5~10 倍而几乎看不出差别。压缩的魔法不在丢数据本身，而在<strong>先换到一个让信息高度集中的基</strong>，使得"该丢的"一目了然。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 对角化：换到特征向量基，让矩阵变对角（直通图谱）</div>
+        <div class="flow">复杂矩阵 A → 换到特征向量基 → 对角矩阵 D，关系 A = PDP⁻¹</div>
+        <p>第 5 章会看到 \(A=PDP^{-1}\)：这里 \(P\) 就是过渡矩阵，它把坐标换到"特征向量基"后，原本纠缠的矩阵 \(A\) 变成了干净的对角阵 \(D\)，各方向彻底解耦。算 \(A^k\)、解微分方程、做图上的随机游走，都因这一步换基而变得轻而易举。可以说，本节是通往整个谱方法的门。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-head"><span class="dot"></span>交互实验 · 旋转新基，看同一向量的两套坐标</div>
+    <div class="lab-body">
+      <canvas id="cobCv" class="plane" width="1000" height="800"></canvas>
+      <div class="lab-side">
+        <p class="hint">灰色是标准基网格，彩色是把基旋转角度 \(\theta\) 后得到的新基 \(\{c_1,c_2\}\) 网格。红色向量 \(v\) 客观不动，但它在两套网格里的读数不同。</p>
+        <div class="slider">θ <input type="range" id="cobTheta" min="-180" max="180" value="35"><span class="val" id="cobThetaV">35°</span></div>
+        <div class="readout" id="cobOut"></div>
+        <p class="hint">拖动红色向量端点改变 \(v\)。留意公式 \([v]_{\mathcal C}=R(-\theta)\,v\)：基逆时针转 \(\theta\)，坐标却像是顺时针转了 \(\theta\)——观察角度与读数的变化方向相反，这是换基最反直觉也最关键的一点。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>构造过渡矩阵并换坐标<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>\(\mathcal B=\{(1,1),(1,-1)\}\)，\(\mathcal C\) 为标准基。求 \(P_{\mathcal C\leftarrow\mathcal B}\) 与它的逆，并把 \([v]_{\mathcal B}=(2,3)^\top\) 转成标准坐标。</p>
+          <div class="think">思考过程</div>
+          <p>\(\mathcal C\) 是标准基，所以 \(b_j\) 在 \(\mathcal C\) 下的坐标就是它自己，直接把基向量按列排：\(P_{\mathcal C\leftarrow\mathcal B}=\begin{pmatrix}1&amp;1\\1&amp;-1\end{pmatrix}\)。求逆用 2×2 公式（\(\det=-2\)）：\(P^{-1}=\dfrac1{-2}\begin{pmatrix}-1&amp;-1\\-1&amp;1\end{pmatrix}=\begin{pmatrix}\tfrac12&amp;\tfrac12\\\tfrac12&amp;-\tfrac12\end{pmatrix}\)。换坐标：\(v=P_{\mathcal C\leftarrow\mathcal B}(2,3)^\top=(2+3,\,2-3)^\top=(5,-1)^\top\)。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>方向最易搞反："已知 \(\mathcal B\) 坐标、要标准坐标"用的是 \(P_{\mathcal C\leftarrow\mathcal B}\)（不是它的逆）。一个可靠的自检：把得到的标准坐标 \((5,-1)\) 反推——\(2\cdot(1,1)+3\cdot(1,-1)=(5,-1)\) ✓，对上了说明方向没错。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>旋转基下的坐标（与直觉反向）<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>新基由标准基逆时针旋转 \(90^\circ\)：\(c_1=(0,1),\ c_2=(-1,0)\)。求 \(v=(2,1)\) 的新坐标。</p>
+          <div class="think">思考过程</div>
+          <p>过渡到标准的矩阵 \(P_{\text{std}\leftarrow\mathcal C}=\begin{pmatrix}0&amp;-1\\1&amp;0\end{pmatrix}\)（列 = 新基向量）。要的是反方向，故 \([v]_{\mathcal C}=P^{-1}v=\begin{pmatrix}0&amp;1\\-1&amp;0\end{pmatrix}\begin{pmatrix}2\\1\end{pmatrix}=\begin{pmatrix}1\\-2\end{pmatrix}\)。验证 \(1\cdot(0,1)+(-2)\cdot(-1,0)=(2,1)\) ✓。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>基逆时针转 \(90^\circ\)，坐标却"顺时针转 \(90^\circ\)"（\(R(-90^\circ)\)）。学生常想当然地认为"基转哪边坐标就转哪边"，结果符号全错。根本原因：坐标是相对基量出来的，基往左偏，同一个固定向量看起来就往右偏。交互实验里把滑杆来回拉一下，这个反向关系一眼就懂。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>两个非标准基之间换坐标<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>\(\mathcal B=\{(1,0),(1,1)\}\)，\(\mathcal D=\{(2,1),(1,2)\}\)。已知 \([v]_{\mathcal B}=(1,2)^\top\)，求 \([v]_{\mathcal D}\)。</p>
+          <div class="think">思考过程</div>
+          <p>用"先回标准、再去目标"的两步法。先回标准：\(v=1\cdot(1,0)+2\cdot(1,1)=(3,2)\)。再去 \(\mathcal D\)：\([v]_{\mathcal D}=D^{-1}v\)，其中 \(D=\begin{pmatrix}2&amp;1\\1&amp;2\end{pmatrix},\ \det D=3,\ D^{-1}=\tfrac13\begin{pmatrix}2&amp;-1\\-1&amp;2\end{pmatrix}\)。于是 \([v]_{\mathcal D}=\tfrac13\begin{pmatrix}2&amp;-1\\-1&amp;2\end{pmatrix}\begin{pmatrix}3\\2\end{pmatrix}=\tfrac13\begin{pmatrix}4\\1\end{pmatrix}=\big(\tfrac43,\tfrac13\big)^\top\)。验证 \(\tfrac43(2,1)+\tfrac13(1,2)=(3,2)\) ✓。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>一步到位的公式是 \(P_{\mathcal D\leftarrow\mathcal B}=D^{-1}B\)，顺序不能写成 \(B^{-1}D\)。判断顺序的稳妥办法：始终用"目标矩阵的逆 × 来源矩阵"，并在算完后回代验证。能验证就不怕记错。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>把平面的基逆时针旋转 \(30^\circ\)，那么任意固定向量 \(v\) 的坐标 \([v]_{\mathcal C}\) 相当于把原坐标做了什么变换？</p>
+    <div class="opt">A. 逆时针旋转 \(30^\circ\)　　B. 顺时针旋转 \(30^\circ\)　　C. 长度变为原来的 \(\cos30^\circ\)　　D. 坐标不变</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>B。</b>坐标变换是基变换的逆：基转 \(+30^\circ\)，坐标用 \(R(-30^\circ)\)，即顺时针 \(30^\circ\)。A 把方向搞反（最常见错误）；C 错——旋转是正交变换，保持长度不变，不会缩短；D 错——除非 \(v=\mathbf 0\)，否则换基坐标必变。</div>
+    </details>
+  </div>
+</section>
+
+<section class="summary-box" id="summary">
+  <h3>本章小结</h3>
+  <ol>
+    <li><strong>基</strong>= 线性无关 + 张成；它让每个向量有<strong>唯一坐标</strong>（无关保唯一，张成保存在）。</li>
+    <li><strong>维数</strong>是空间的内在属性：任意两组基等势（替换引理证明）。维数已知时，"无关"与"张成"验一个即可。</li>
+    <li>维数 = 工程里的<strong>自由度 / 信息量 / 独立约束数</strong>：控制系统的状态数、PCA 保留的方向数、图的独立回路数。</li>
+    <li><strong>过渡矩阵</strong> \(P_{\mathcal C\leftarrow\mathcal B}\)（列 = 旧基在新基下坐标）联系两套坐标：\([v]_{\mathcal C}=P[v]_{\mathcal B}\)，可逆且 \(P^{-1}=P_{\mathcal B\leftarrow\mathcal C}\)。</li>
+    <li>换基是"切换观察角度"的统一动作，从相机变换、JPEG 到<strong>对角化与图谱方法</strong>，一脉相承。</li>
+  </ol>
+</section>
+
+<div class="chap-nav">
+  <a class="prev disabled"><span class="dir">◂ 上一章</span><div class="t">已是第一章</div></a>
+  <a class="next" href="chapter2.html"><span class="dir">下一章 ▸</span><div class="t">第二章 · 矩阵</div></a>
+</div>
+
+</main>
+</div>
+<div class="chop"><img src="assets/built-by-jamespan.png" alt="Built by JamesPAN · Conçu par JamesPAN"></div>
+</div>
+</body>
+</html>

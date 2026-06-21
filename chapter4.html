@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第四章 行列式 · 线性代数详解</title>
+<link rel="stylesheet" href="assets/style.css">
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)'],['$','$']],displayMath:[['\\[','\\]'],['$$','$$']]},svg:{fontCache:'global'}};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" async></script>
+<script src="assets/lab.js" defer></script>
+</head>
+<body>
+<div class="paper-sheet">
+<div id="progress"></div>
+
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" type="button" aria-label="目录" aria-controls="aside" aria-expanded="false">☰</button>
+  <a class="home" href="index.html">◂ 总目录</a>
+  <span class="here">第四章 · 行列式</span>
+  <span class="spacer"></span>
+  <a class="chip" href="chapter3.html">◂ 上一章</a>
+  <a class="chip" href="chapter5.html">下一章 ▸</a>
+</header>
+
+<div class="layout">
+<aside id="aside" aria-label="本章目录">
+  <div class="toc-title">本章知识点</div>
+  <nav id="nav">
+    <a href="#s41" class="detail">4.1 定义与几何意义</a>
+    <a href="#s42">4.2 性质与计算速览</a>
+    <a href="#s43" class="detail">4.3 克拉默法则</a>
+    <a href="#s44" class="detail">4.4 行列式与体积</a>
+    <a href="#summary">本章小结</a>
+  </nav>
+</aside>
+
+<main>
+<header class="hero">
+  <canvas id="heroCanvas"></canvas>
+  <div class="inner">
+    <div class="kicker">第四章</div>
+    <h1><em>行列式</em>：体积、定向与可逆性</h1>
+    <div class="question">
+      <div class="q-label">本章要回答的问题</div>
+      <p>一个方阵能浓缩成一个数。这个数到底度量什么？为什么它一旦为零，矩阵就不可逆、方程就可能无唯一解？——<strong>行列式度量的是"线性变换把体积放大了多少倍，以及有没有翻转空间的定向"。体积被压成零，正是信息被压扁、不可逆的几何写照。</strong></p>
+    </div>
+    <p class="lead">行列式常被当成一套展开公式来背，但它的灵魂是几何的：以矩阵的列为棱张成的平行多面体，其<strong>有向体积</strong>就是行列式。理解了这一点，"行变换为什么不改变行列式""为什么 \(\det=0\) 等于退化""克拉默法则为什么是面积之比"全都变成同一幅画里的细节。</p>
+    <div class="roadmap">
+      <span class="step">先立<b>定义与几何意义</b>（有向体积）</span><span class="arr">→</span>
+      <span class="step">用它推<b>克拉默法则</b>（面积比）</span><span class="arr">→</span>
+      <span class="step">回到<b>体积</b>看雅可比等工程应用</span>
+    </div>
+  </div>
+</header>
+
+<!-- 4.1 定义与几何 -->
+<section class="topic" id="s41">
+  <h2 class="kp"><span class="id">4.1</span> 行列式的定义与几何意义 <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">行列式有三套等价定义，初学时容易被并排的公式弄晕。其实它们是"同一个对象的三种说法"：公理式说<strong>它是什么</strong>，求和式与展开式说<strong>怎么算</strong>，而几何意义说<strong>它意味着什么</strong>。我们以公理式为本，因为从三条公理出发，所有性质都能一步步推出来。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>三种等价定义</div>
+    <div class="def">
+      <p><span class="name">(A) 公理式（最本质）</span>：\(\det\) 是把方阵映成数、关于<strong>各列</strong>的函数，满足三条：① <strong>多线性</strong>（对每一列分别线性）；② <strong>交错</strong>（有两列相等则值为 0）；③ <strong>规范</strong> \(\det I=1\)。满足这三条的函数<em>存在且唯一</em>。</p>
+      <p><span class="name">(B) Leibniz 求和</span>：\(\displaystyle\det A=\sum_{\sigma\in S_n}\operatorname{sgn}(\sigma)\prod_{i=1}^n a_{i,\sigma(i)}\)，对所有 \(n!\) 个排列求和。</p>
+      <p><span class="name">(C) 余子式展开（Laplace）</span>：\(\det A=\sum_{j}(-1)^{i+j}a_{ij}M_{ij}\)，\(M_{ij}\) 是划掉第 \(i\) 行第 \(j\) 列后的子式。</p>
+      <p><span class="name">几何意义</span>：\(\det A\) = 以 \(A\) 的列向量为棱张成的平行多面体的<strong>有向体积</strong>（二维即有向面积）。符号编码定向：正 = 保持手性，负 = 翻转。</p>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>从三条公理推出 2×2 公式与关键性质</div>
+    <div class="theorem">
+      <div class="th-head">推导　由公理得 \(\det\left(\begin{smallmatrix}a&amp;b\\c&amp;d\end{smallmatrix}\right)=ad-bc\)</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li><b>把每列用标准基拆开</b>：第一列 \(a_1=ae_1+ce_2\)，第二列 \(a_2=be_1+de_2\)。</li>
+            <li><b>用多线性（对每列分别展开）</b>：\(\det[a_1,a_2]=ad\,\det[e_1,e_2]+ab\,\det[e_1,e_1]+cb\,\det[e_2,e_1]+cd\,\det[e_2,e_2]\)。</li>
+            <li><b>用交错杀掉重复列项</b>：\(\det[e_1,e_1]=\det[e_2,e_2]=0\)（两列相等）。剩 \(ad\,\det[e_1,e_2]+cb\,\det[e_2,e_1]\)。</li>
+            <li><b>用交错的推论"换列变号"</b>：\(\det[e_2,e_1]=-\det[e_1,e_2]\)；再用规范 \(\det[e_1,e_2]=\det I=1\)。代入得 \(\det=ad-cb=ad-bc\)。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+    <div class="theorem">
+      <div class="th-head">由公理立得的几条性质（后面到处要用）</div>
+      <div class="th-body">
+        <ul style="margin:4px 0 8px 0;padding-left:20px">
+          <li><b>交换两列变号</b>（交错 + 多线性的标准推论）。</li>
+          <li><b>某列加上另一列的倍数，行列式不变</b>——这正是"高斯消元的第③种行变换不改变行列式"的原因。</li>
+          <li><b>某列乘 \(k\)，行列式乘 \(k\)</b>；有零列或两列成比例 ⟹ \(\det=0\)。</li>
+          <li><b>转置不变</b> \(\det A^\top=\det A\)，所以"列的性质"全部平移到"行"。</li>
+        </ul>
+        <p><b>乘法定理</b>（几何上是"体积缩放比相乘"）：\(\det(AB)=\det A\cdot\det B\)。两个直接推论：\(A\) 可逆 \(\iff\det A\ne0\)；\(\det(A^{-1})=1/\det A\)。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <div class="case">
+        <div class="case-h">① 可逆性的"总开关"</div>
+        <div class="flow">算一个数 det A → ≠0 即可逆/唯一解/列为基；=0 即退化</div>
+        <p>第 1–3 章那一长串等价判据（可逆 ⟺ 满秩 ⟺ 列无关 ⟺ 唯一解 ⟺ 是基），行列式给了它们一个<strong>统一的数值开关</strong>：只要 \(\det A\ne0\)，全部成立；一旦为零，全部失效。在小规模符号计算里，这是最快的判据。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② 雅可比行列式：换元积分与概率密度变换</div>
+        <div class="flow">坐标变换 → 雅可比矩阵 J → |det J| = 局部体积缩放因子</div>
+        <p>多元积分换元 \(\int f\,dV=\int (f\circ\varphi)\,|\det J_\varphi|\,du\)，那个 \(|\det J|\) 就是变换在每一点把体积放大的倍数。极坐标里 \(dx\,dy=r\,dr\,d\theta\) 的 \(r\)、概率里随机变量做线性变换后密度要除以 \(|\det A|\)、有限元里判断网格单元有没有"翻面"（雅可比变负），统统是这一个量在起作用。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 定向与手性：计算几何的"左转 / 右转"</div>
+        <div class="flow">三点 → 两条边向量的 det 符号 → 判断点在折线哪一侧 / 多边形朝向</div>
+        <p>\(\det&gt;0\) 保持定向（右手系），\(&lt;0\) 翻转（如镜像）。凸包、点在多边形内、线段是否相交等几何算法，核心就是反复算 \(2\times2\) 行列式的符号来判"逆时针还是顺时针"。三维里 \(\det\) 的符号决定法向量朝里还是朝外，关系到光照与碰撞检测。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">④ 图论：矩阵树定理</div>
+        <div class="flow">图的拉普拉斯 L → 去掉一行一列 → 该子式的行列式 = 生成树总数</div>
+        <p>一个图有多少棵生成树？答案是它拉普拉斯矩阵任一 \((n-1)\) 阶主子式的行列式（基尔霍夫矩阵树定理）。一个看似纯组合的计数问题，被行列式一步解决——这是行列式通向图谱论的一个惊艳接口，第 8 章会再提。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-head"><span class="dot"></span>交互实验 · 行列式 = 有向面积（拖动两列）</div>
+    <div class="lab-body">
+      <canvas id="detCv" class="plane" width="1000" height="800"></canvas>
+      <div class="lab-side">
+        <p class="hint">拖动蓝 \(a_1\)、绿 \(a_2\)。平行四边形面积恒等于 \(|\det|\)，颜色表示定向：<span style="color:var(--c)">蓝紫 = 正（逆时针）</span> / <span style="color:#d97706">橙 = 负（顺时针）</span>。</p>
+        <div class="readout" id="detOut"></div>
+        <div class="ctrl">
+          <button class="btn" id="detReset">重置</button>
+          <button class="btn" id="detFlip">交换两列（看变号）</button>
+        </div>
+        <p class="hint">把 \(a_2\) 拖到与 \(a_1\) 共线：面积 → 0，平行四边形塌成线段，对应列相关、矩阵奇异。点"交换两列"观察 \(\det\) 变号（定向翻转）但面积绝对值不变。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>余子式展开 3×3<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>求 \(\det\begin{pmatrix}2&amp;-1&amp;0\\1&amp;3&amp;2\\0&amp;4&amp;1\end{pmatrix}\)。</p>
+          <div class="think">思考过程</div>
+          <p>沿第一行展开（它含一个 0，省一项）：\(2\cdot\det\left(\begin{smallmatrix}3&amp;2\\4&amp;1\end{smallmatrix}\right)-(-1)\cdot\det\left(\begin{smallmatrix}1&amp;2\\0&amp;1\end{smallmatrix}\right)+0\)。算子式：\(2(3-8)+1(1-0)=2(-5)+1=-9\)。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>第二项的符号是 \((-1)^{1+2}=-1\)，与数据里的 \(-1\) 叠加成 \(-(-1)=+1\)，两个负号别只算一个。<strong>选含零最多的行/列展开</strong>能少算子式、少出错。养成先扫一眼"哪行哪列零多"的习惯。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>用行变换化三角再算<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>求 \(\det\begin{pmatrix}1&amp;2&amp;3\\2&amp;5&amp;8\\3&amp;8&amp;14\end{pmatrix}\)。</p>
+          <div class="think">思考过程</div>
+          <p>"某行加另一行的倍数"不改变行列式，用它把矩阵化成上三角，再取对角积。\(R_2-2R_1=(0,1,2)\)，\(R_3-3R_1=(0,2,5)\)，再 \(R_3-2R_2=(0,0,1)\)。得 \(\begin{pmatrix}1&amp;2&amp;3\\0&amp;1&amp;2\\0&amp;0&amp;1\end{pmatrix}\)，\(\det=1\cdot1\cdot1=1\)。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>"加倍数"这种行变换不改变行列式（放心用）；但若中途<strong>交换了两行要记一个负号</strong>，<strong>某行乘了 \(k\) 要补一个 \(1/k\)</strong>。学生常只盯着把矩阵变成三角形，忘了把这些"伴随因子"乘回去，导致结果差一个符号或系数。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>面积与可逆性<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>(a) 求 \((3,1),(1,2)\) 张成的平行四边形面积。(b) \((2,4),(1,2)\) 呢？并说明可逆性。</p>
+          <div class="think">思考过程</div>
+          <p>(a) \(\det\left(\begin{smallmatrix}3&amp;1\\1&amp;2\end{smallmatrix}\right)=6-1=5\)，面积 \(=5\)，\(\ne0\) 故两列无关、矩阵可逆。<br>
+          (b) \(\det\left(\begin{smallmatrix}2&amp;1\\4&amp;2\end{smallmatrix}\right)=4-4=0\)，面积 \(=0\)，平行四边形退化为线段（两向量共线），列相关、矩阵不可逆。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>面积是 \(|\det|\)（非负），而 \(\det\) 本身可正可负——题目问"面积"就取绝对值，问"有向面积/定向"才保留符号。把两者混为一谈，会在涉及定向的几何题里出错。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>把一个 \(3\times3\) 矩阵的某一行乘以 5，其行列式变为原来的？</p>
+    <div class="opt">A. 不变　　B. 5 倍　　C. 15 倍　　D. 125 倍</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>B。</b>"某一行乘 \(k\)，行列式乘 \(k\)"（多线性对该行的体现），故 ×5。D（125 = 5³）是把它误当成"整个矩阵乘 5"——那才会让每行都贡献一个因子 \(\det(5A)=5^3\det A\)。这里只乘了一行。A、C 都误解了多线性。</div>
+    </details>
+  </div>
+</section>
+
+<!-- 4.2 速览 -->
+<section class="topic brief" id="s42">
+  <h2 class="kp"><span class="id">4.2</span> 行列式的性质与计算 <span class="badge-brief">核心速览</span></h2>
+  <p class="lead">这一节是工具箱，把上一节"从公理推出的性质"整理成一张速查表，并给出计算策略。</p>
+  <table class="mtab">
+    <tr><th>性质</th><th>内容</th></tr>
+    <tr><td>转置不变</td><td>\(\det A^\top=\det A\)（行性质 = 列性质）</td></tr>
+    <tr><td>行变换</td><td>交换两行：变号；某行 ×k：×k；某行加另一行倍数：不变</td></tr>
+    <tr><td>三角阵</td><td>上/下三角行列式 = 主对角元之积</td></tr>
+    <tr><td>乘法 / 逆</td><td>\(\det(AB)=\det A\det B\)，\(\det(A^{-1})=1/\det A\)</td></tr>
+    <tr><td>缩放整阵</td><td>\(\det(kA)=k^n\det A\)（\(n\) 阶）</td></tr>
+    <tr><td>分块三角</td><td>\(\det\left(\begin{smallmatrix}A&amp;B\\0&amp;D\end{smallmatrix}\right)=\det A\det D\)</td></tr>
+  </table>
+  <p class="hint"><b>计算策略：</b>小矩阵用余子式展开（挑零最多的行/列）；大矩阵用<strong>高斯消元化三角再取对角积</strong>——复杂度 \(O(n^3)\)，碾压 Leibniz 求和的 \(O(n!)\)。例如 \(20\times20\)，\(n!\approx2.4\times10^{18}\) 项无法计算，而 \(n^3=8000\) 次运算瞬间完成。这也是数值库里行列式都用 LU 分解算的原因。</p>
+</section>
+
+<!-- 4.3 克拉默法则 -->
+<section class="topic" id="s43">
+  <h2 class="kp"><span class="id">4.3</span> 克拉默法则 <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">克拉默法则给出线性方程组解的一个<strong>闭式公式</strong>：每个未知数都等于两个行列式之比。它在数值上效率低下（工程绝不用它解大系统），却在理论推导和小规模符号求解里光彩夺目，还藏着一幅优美的"面积比"几何图像。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>定理</div>
+    <div class="def">
+      <p>设 \(A\) 为 \(n\times n\) 且 \(\det A\ne0\)，则 \(Ax=b\) 有唯一解，且</p>
+      \[x_i=\frac{\det A_i}{\det A},\qquad i=1,\dots,n,\]
+      <p>其中 \(A_i\) 是把 \(A\) 的<strong>第 \(i\) 列替换为 \(b\)</strong> 所得的矩阵。</p>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>用列替换 + 多线性证明</div>
+    <div class="theorem">
+      <div class="th-head">证明</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li><b>构造一个特殊矩阵</b>：记 \(A=[a_1,\dots,a_n]\)，令 \(I_i(x)\) 为"把单位阵的第 \(i\) 列换成向量 \(x\)"得到的矩阵。</li>
+            <li><b>看 \(A\,I_i(x)\) 长什么样</b>：右乘 \(I_i(x)\)，只把 \(A\) 的第 \(i\) 列换成 \(Ax\)、其余列不动：\(A\,I_i(x)=[a_1,\dots,\underset{i}{Ax},\dots,a_n]\)。</li>
+            <li><b>代入 \(Ax=b\)</b>：上式右边的第 \(i\) 列变成 \(b\)，整体恰是 \(A_i\)。即 \(A\,I_i(x)=A_i\)。</li>
+            <li><b>两边取行列式</b>，用乘法定理 \(\det(A\,I_i(x))=\det A\cdot\det I_i(x)\)，而 \(\det I_i(x)=x_i\)（沿第 \(i\) 列展开，单位阵其余列只留下 \(x_i\)）。于是 \(\det A\cdot x_i=\det A_i\)，两边除以 \(\det A\ne0\) 得 \(x_i=\det A_i/\det A\)。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p class="hint"><b>副产品——逆矩阵的伴随公式：</b>对每个 \(b=e_j\) 套用克拉默法则，可一举导出 \(A^{-1}=\dfrac1{\det A}\operatorname{adj}A\)，其中 \(\operatorname{adj}A\) 是代数余子式矩阵的转置。这把"行列式"和"逆矩阵"两个概念正式焊接在一起。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <div class="case">
+        <div class="case-h">① 闭式解 = 能对参数求导做灵敏度分析</div>
+        <div class="flow">解 x_i = det A_i / det A → 显式含参数 → 直接 ∂x_i/∂b_j</div>
+        <p>克拉默法则给出的是解关于右端 \(b\)（或系数）的<strong>显式有理表达式</strong>。在电路里，这意味着你能直接写出"某支路电流对电源电压的依赖关系"，并对它求偏导做灵敏度分析；数值解法只给一个数，给不了这种解析依赖。理论建模、公式推导时这非常宝贵。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② 小系统 / 嵌入式：无需迭代的实时求解</div>
+        <div class="flow">2×2、3×3 系统 → 套公式直接出解 → 适合实时控制 / 几何求交</div>
+        <p>三平面求交点、两直线交点、\(3\times3\) 的实时控制律——这些 2×2、3×3 系统用克拉默法则一步算出，没有迭代、没有分支，特别适合资源受限的嵌入式或要求确定时延的实时系统。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 工程红线：大系统绝对不用克拉默法则</div>
+        <div class="flow">n 个 n 阶行列式 → 代价 ≫ 高斯消元，且数值不稳 → 大系统用 LU/QR</div>
+        <p>要命的是代价：克拉默法则要算 \(n+1\) 个 \(n\) 阶行列式，即便每个都用 \(O(n^3)\) 的 LU，总量也比直接解一次方程贵 \(n\) 倍，而朴素展开更是 \(O(n!\,)\) 的灾难；且除以可能很小的 \(\det A\) 会放大舍入误差。<strong>它的价值在"理论 + 小规模符号"，把它当通用解法器是初学者最大的误用。</strong></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-head"><span class="dot"></span>交互实验 · 克拉默法则的"面积比"几何</div>
+    <div class="lab-body">
+      <canvas id="crCv" class="plane" width="1000" height="800"></canvas>
+      <div class="lab-side">
+        <p class="hint">系统 \([a_1\ a_2]\,x=b\)。拖动两列 \(a_1,a_2\) 与右端 \(b\)。读数给出 \(x_1=\dfrac{\text{面积}(b,a_2)}{\text{面积}(a_1,a_2)}\)：分母是 \(\det A\)（灰色平行四边形），分子是"把第 1 列换成 \(b\)"后的面积（彩色平行四边形）。</p>
+        <div class="readout" id="crOut"></div>
+        <button class="btn" id="crReset">重置</button>
+        <p class="hint">克拉默法则在二维就是一句话：<strong>某个未知数 = 用 \(b\) 替换对应列后的面积，除以原面积。</strong>分母面积越小（越接近奇异），同样的 \(b\) 误差被放大得越厉害——这就是它数值不稳的几何来源。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>2×2 直接套用<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>解 \(\begin{cases}3x+2y=5\\x+4y=6\end{cases}\)。</p>
+          <div class="think">思考过程</div>
+          <p>先算分母 \(\det A=\begin{vmatrix}3&amp;2\\1&amp;4\end{vmatrix}=10\ne0\)，可用。替换第 1 列求 \(x\)：\(x=\dfrac1{10}\begin{vmatrix}5&amp;2\\6&amp;4\end{vmatrix}=\dfrac{20-12}{10}=\dfrac45\)。替换第 2 列求 \(y\)：\(y=\dfrac1{10}\begin{vmatrix}3&amp;5\\1&amp;6\end{vmatrix}=\dfrac{18-5}{10}=\dfrac{13}{10}\)。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>替换列时是把<strong>系数矩阵的对应列</strong>换成右端 \(b\)，<strong>不是换行</strong>。求 \(x\)（第 1 个未知数）换第 1 列，求 \(y\) 换第 2 列。列号与未知数序号一一对应，别错位。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>务必先验 det≠0<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>对 \(\begin{cases}2x+y-z=1\\x+2y+z=8\\-x+y+2z=3\end{cases}\) 尝试用克拉默法则求 \(x\)。</p>
+          <div class="think">思考过程</div>
+          <p>先算分母 \(\det A=\det\begin{pmatrix}2&amp;1&amp;-1\\1&amp;2&amp;1\\-1&amp;1&amp;2\end{pmatrix}\)。沿第一行：\(2(2\cdot2-1\cdot1)-1(1\cdot2-1\cdot(-1))+(-1)(1\cdot1-2\cdot(-1))=2(3)-1(3)-1(3)=0\)。</p>
+          <p>\(\det A=0\)！克拉默法则<strong>不适用</strong>（系统奇异，要么无解要么无穷多解）。此时应改用第 3 章的秩方法判别解型，而不是硬套公式。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>克拉默法则的前提是 \(\det A\ne0\)。很多人上来就算分子 \(\det A_i\)，最后除以零才发现不对。<strong>正确顺序永远是先算分母 \(\det A\)</strong>：为零就立刻停手转用消元法。本题正是一个"看着正常、其实奇异"的陷阱。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>含参数解的显式表达与奇异点<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>用克拉默法则求 \(\begin{cases}x+ty=1\\tx+y=0\end{cases}\)（\(t\ne\pm1\)）的解，并讨论 \(t\to1\) 的行为。</p>
+          <div class="think">思考过程</div>
+          <p>\(\det A=1-t^2\)。\(x=\dfrac1{1-t^2}\begin{vmatrix}1&amp;t\\0&amp;1\end{vmatrix}=\dfrac{1}{1-t^2}\)，\(y=\dfrac1{1-t^2}\begin{vmatrix}1&amp;1\\t&amp;0\end{vmatrix}=\dfrac{-t}{1-t^2}\)。</p>
+          <p>当 \(t\to1\)，分母 \(1-t^2\to0\)，解 \(\to\infty\)：系统趋于奇异/病态。克拉默公式把"解如何随参数爆炸""奇异点在 \(t=\pm1\)"直接写在脸上——这正是闭式解在符号分析里的独特价值。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>题目限定 \(t\ne\pm1\) 不是多余的：那两点恰是 \(\det A=0\) 的奇异点，公式在那里失效。用含参闭式解时，<strong>要主动标出使分母为零的参数值并单独讨论</strong>，否则会在临界点给出无意义的答案。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>用克拉默法则解 \(Ax=b\) 前，最先必须确认的是？</p>
+    <div class="opt">A. \(b\ne\mathbf 0\)　　B. \(A\) 对称　　C. \(\det A\ne0\)　　D. 方程个数 &gt; 未知数</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>C。</b>克拉默法则要把每个未知数写成除以 \(\det A\) 的分式，必须先确认 \(\det A\ne0\)（即 \(A\) 可逆、解唯一）。A 无关（齐次方程 \(b=0\) 也可用，得平凡解）；B 不要求对称；D 克拉默法则只适用于<strong>方阵</strong>（方程数 = 未知数），"多于"反而不适用。</div>
+    </details>
+  </div>
+</section>
+
+<!-- 4.4 行列式与体积 -->
+<section class="topic" id="s44">
+  <h2 class="kp"><span class="id">4.4</span> 行列式与体积 <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">我们在 4.1 把"行列式 = 有向体积"作为几何意义提了出来。这一节正式证明它，并把"线性变换按 \(|\det|\) 倍缩放一切体积"这件事讲清楚——它是多重积分换元、概率密度变换、网格质量判断的共同数学内核。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>命题</div>
+    <div class="def">
+      <p>以 \(n\) 个向量 \(a_1,\dots,a_n\) 为棱的<span class="name">平行多面体</span> \(P=\{\sum t_i a_i:0\le t_i\le1\}\)，其有向 \(n\) 维体积为</p>
+      \[\operatorname{vol}(P)=\det[a_1,\dots,a_n].\]
+      <p>更一般地，线性变换 \(T(x)=Ax\) 把<strong>任意</strong>可测集 \(S\) 的体积按固定因子 \(|\det A|\) 缩放：\(\operatorname{vol}(AS)=|\det A|\,\operatorname{vol}(S)\)。</p>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>有向体积满足行列式三公理 ⟹ 它就是行列式</div>
+    <div class="theorem">
+      <div class="th-head">证明思路：唯一性"对号入座"</div>
+      <div class="th-body">
+        <p>记有向体积函数为 \(V(a_1,\dots,a_n)\)。我们逐条验证它满足定义 \(\det\) 的三公理；由"满足三公理的函数唯一"，立刻断定 \(V=\det\)。</p>
+        <div class="proof">
+          <ol class="steps">
+            <li><b>多线性</b>：固定其余棱，体积 = 底面积 × 高。把某条棱伸长 \(k\) 倍，高随之 \(k\) 倍、体积 \(k\) 倍；把该棱写成两向量之和，对应的体积也相加（"剪切—切片"几何，卡瓦列里原理）。故 \(V\) 对每条棱线性。</li>
+            <li><b>交错</b>：若两条棱相等，平行多面体被压进低一维的子空间，\(n\) 维体积为 0。</li>
+            <li><b>规范</b>：单位立方体 \(V(e_1,\dots,e_n)=1\)。</li>
+            <li><b>对号入座</b>：三公理齐备，由唯一性 \(V=\det\)。对一般集合 \(S\)：用许多小立方体逼近，每个小立方体被 \(A\) 映成平行多面体、体积乘以 \(|\det A|\)；求和取极限得 \(\operatorname{vol}(AS)=|\det A|\,\operatorname{vol}(S)\)。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p class="hint"><b>一句话连通代数与几何：</b>"某行加另一行的倍数，行列式不变"（代数）正是"沿一个方向剪切平行多面体，体积不变"（几何）——同一件事的两种语言。交互实验里把一列沿另一列方向滑动，面积读数纹丝不动，就是这条性质。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <div class="case">
+        <div class="case-h">① 多重积分换元：那个 |det J| 是怎么冒出来的</div>
+        <div class="flow">变量替换 u=φ(x) → 局部线性化即雅可比 J → dV 乘以 |det J|</div>
+        <p>换元时每个小体积元被变换局部"拉伸"，拉伸倍数就是雅可比行列式的绝对值。极坐标 \(dx\,dy=r\,dr\,d\theta\) 里的 \(r=\big|\det\frac{\partial(x,y)}{\partial(r,\theta)}\big|\)，球坐标里的 \(r^2\sin\theta\) 同理。没有这个因子，换元后的积分值就错了。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② 概率：线性变换下的密度与高斯归一化常数</div>
+        <div class="flow">Y=AX → 密度 p_Y(y)=p_X(A⁻¹y)/|det A| → 多元高斯含 √det Σ</div>
+        <p>随机向量做线性变换 \(Y=AX\)，体积被压缩 \(|\det A|\) 倍，为保持总概率为 1，密度要除以 \(|\det A|\)。多元正态分布的归一化常数里那个 \(\sqrt{\det\Sigma}\)、变分推断里的"对数行列式项"，根源都在这里。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 几何处理 / 有限元：面积、体积与网格"翻面"检测</div>
+        <div class="flow">三角形面积 = ½|det|；四面体体积 = ⅙|det|；单元雅可比变负 = 网格翻转</div>
+        <p>三角形面积 \(\tfrac12|\det|\)、四面体体积 \(\tfrac16|\det|\) 是图形学日常。有限元里，单元的雅可比行列式若在某点变号，说明网格单元"翻面"退化，计算会出错——求解器据此报警并要求重新剖分。<strong>行列式的符号在这里是质量监控指标。</strong></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-head"><span class="dot"></span>交互实验 · 变换如何把面积缩放 |det| 倍</div>
+    <div class="lab-body">
+      <canvas id="volCv" class="plane" width="1000" height="800"></canvas>
+      <div class="lab-side">
+        <p class="hint">用四个滑杆设定变换 \(A\)。灰色是原单位圆（面积固定为 \(\pi\)），彩色是 \(A\) 作用后的椭圆。无论 \(A\) 怎么旋转拉伸，椭圆面积恒为 \(\pi\cdot|\det A|\)。</p>
+        <div class="slider">a₁₁ <input type="range" id="v_a" min="-2" max="2" step="0.05" value="1.4"><span class="val" id="v_aV">1.40</span></div>
+        <div class="slider">a₁₂ <input type="range" id="v_b" min="-2" max="2" step="0.05" value="0.6"><span class="val" id="v_bV">0.60</span></div>
+        <div class="slider">a₂₁ <input type="range" id="v_c" min="-2" max="2" step="0.05" value="0.3"><span class="val" id="v_cV">0.30</span></div>
+        <div class="slider">a₂₂ <input type="range" id="v_d" min="-2" max="2" step="0.05" value="1.1"><span class="val" id="v_dV">1.10</span></div>
+        <div class="readout" id="volOut"></div>
+        <p class="hint">把行列式调到接近 0（让两列接近共线），椭圆被压成细长甚至一条线——面积趋于 0，对应变换"压扁"了空间。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>三角形面积<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>求顶点 \(A(0,0),\ B(4,1),\ C(1,3)\) 的三角形面积。</p>
+          <div class="think">思考过程</div>
+          <p>以两条边 \(\vec{AB}=(4,1),\ \vec{AC}=(1,3)\) 为棱，平行四边形面积 \(=|\det|\)，三角形是它的一半：\(\tfrac12\left|\det\left(\begin{smallmatrix}4&amp;1\\1&amp;3\end{smallmatrix}\right)\right|=\tfrac12|12-1|=\tfrac{11}2=5.5\)。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>① 两条边向量必须<strong>从同一个顶点出发</strong>（这里都从 \(A\) 出发），别一条从 \(A\)、一条从 \(B\)。② 三角形要乘 \(\tfrac12\)，忘了就算成平行四边形面积。③ 顶点不在原点时，先平移到某顶点再取边向量。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>四面体体积<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>求由 \(O,\ (1,0,0),\ (1,1,0),\ (1,1,1)\) 构成的四面体体积。</p>
+          <div class="think">思考过程</div>
+          <p>以从 \(O\) 出发的三棱 \((1,0,0),(1,1,0),(1,1,1)\) 为列（或行）组成矩阵，四面体体积 \(=\tfrac16|\det|\)。该矩阵是三角形结构，行列式 = 对角元之积 \(=1\cdot1\cdot1=1\)。体积 \(=\tfrac16\)。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>四面体系数是 \(\tfrac16\)（不是三角形的 \(\tfrac12\)）：\(n\) 维单纯形体积 = \(\tfrac1{n!}|\det|\)，三维就是 \(\tfrac1{3!}=\tfrac16\)。维数升高时这个阶乘系数最容易记错。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>换元的雅可比<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>变换 \(u=x+y,\ v=x-y\)。求面积微元关系 \(dx\,dy=?\,du\,dv\)。</p>
+          <div class="think">思考过程</div>
+          <p>雅可比 \(\dfrac{\partial(u,v)}{\partial(x,y)}=\det\left(\begin{smallmatrix}\partial u/\partial x&amp;\partial u/\partial y\\\partial v/\partial x&amp;\partial v/\partial y\end{smallmatrix}\right)=\det\left(\begin{smallmatrix}1&amp;1\\1&amp;-1\end{smallmatrix}\right)=-2\)。故 \(du\,dv=|-2|\,dx\,dy=2\,dx\,dy\)，反过来 \(dx\,dy=\tfrac12\,du\,dv\)。</p>
+          <p>含义：这个线性换元把面积放大 2 倍，所以从 \((x,y)\) 积分换到 \((u,v)\) 时要除以 2 补偿。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>① 换元因子取<strong>绝对值</strong> \(|\det J|\)，雅可比是 \(-2\) 但因子是 \(2\)。② 注意方向：\(\frac{\partial(u,v)}{\partial(x,y)}\) 与 \(\frac{\partial(x,y)}{\partial(u,v)}\) 互为倒数，用哪个取决于你往哪个方向换元，搞反会把"乘 2"写成"乘 ½"。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>线性变换 \(A\) 满足 \(\det A=-3\)。它作用在一个面积为 4 的区域上，得到的像面积是？</p>
+    <div class="opt">A. \(-12\)　　B. \(12\)　　C. \(4\)　　D. \(-3\)</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>B。</b>面积（非负）按 \(|\det A|=3\) 倍缩放，\(4\times3=12\)。A 错——面积不会是负数，负号只表示<strong>定向翻转</strong>（区域被"镜像"了），不进入面积大小。C 误以为变换不改变面积（只有 \(|\det|=1\) 时才如此）。D 答非所问。</div>
+    </details>
+  </div>
+</section>
+
+<section class="summary-box" id="summary">
+  <h3>本章小结</h3>
+  <ol>
+    <li><strong>行列式 = 列向量张成的平行多面体的有向体积</strong>；三套定义（公理 / Leibniz / 余子式）等价，公理式最便于推性质。</li>
+    <li>由公理立得：换列变号、加倍数不变、转置不变、\(\det(AB)=\det A\det B\)；<strong>\(A\) 可逆 ⟺ \(\det A\ne0\)</strong>。</li>
+    <li><strong>克拉默法则</strong> \(x_i=\det A_i/\det A\)（替换第 \(i\) 列为 \(b\)）：理论与小规模利器，几何上是面积比；大系统因低效不稳<strong>禁用</strong>。用前必先验 \(\det A\ne0\)。</li>
+    <li><strong>体积缩放</strong> \(\operatorname{vol}(AS)=|\det A|\operatorname{vol}(S)\)：雅可比换元、概率密度变换、网格翻面检测的共同内核。</li>
+    <li>图论接口：<strong>矩阵树定理</strong>——拉普拉斯的余子式行列式 = 生成树数目，行列式直通图谱计数。</li>
+  </ol>
+</section>
+
+<div class="chap-nav">
+  <a class="prev" href="chapter3.html"><span class="dir">◂ 上一章</span><div class="t">第三章 · 线性方程组</div></a>
+  <a class="next" href="chapter5.html"><span class="dir">下一章 ▸</span><div class="t">第五章 · 特征值与特征向量</div></a>
+</div>
+
+</main>
+</div>
+<div class="chop"><img src="assets/built-by-jamespan.png" alt="Built by JamesPAN · Conçu par JamesPAN"></div>
+</div>
+</body>
+</html>

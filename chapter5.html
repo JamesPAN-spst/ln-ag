@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第五章 特征值与特征向量 · 线性代数详解</title>
+<link rel="stylesheet" href="assets/style.css">
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)'],['$','$']],displayMath:[['\\[','\\]'],['$$','$$']]},svg:{fontCache:'global'}};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" async></script>
+<script src="assets/lab.js" defer></script>
+</head>
+<body>
+<div class="paper-sheet">
+<div id="progress"></div>
+
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" type="button" aria-label="目录" aria-controls="aside" aria-expanded="false">☰</button>
+  <a class="home" href="index.html">◂ 总目录</a>
+  <span class="here">第五章 · 特征值与特征向量</span>
+  <span class="spacer"></span>
+  <a class="chip" href="chapter4.html">◂ 上一章</a>
+  <a class="chip" href="chapter6.html">下一章 ▸</a>
+</header>
+
+<div class="layout">
+<aside id="aside" aria-label="本章目录">
+  <div class="toc-title">本章知识点</div>
+  <nav id="nav">
+    <a href="#s51" class="detail">5.1 定义与几何</a>
+    <a href="#s52" class="detail">5.2 特征多项式</a>
+    <a href="#s53" class="detail">5.3 对角化</a>
+    <a href="#s54" class="detail">5.4 相似矩阵</a>
+    <a href="#summary">本章小结</a>
+  </nav>
+</aside>
+
+<main>
+<header class="hero">
+  <canvas id="heroCanvas"></canvas>
+  <div class="inner">
+    <div class="kicker">第五章</div>
+    <h1><em>特征值</em>与<em>特征向量</em></h1>
+    <div class="question">
+      <div class="q-label">本章要回答的问题</div>
+      <p>一个矩阵作用在大多数向量上，都会把它们又转又拉，方向乱变。但总有一些<strong>特殊方向</strong>，矩阵作用上去只把它们拉长或压短、方向不变。这些方向是谁？它们为什么如此重要，以至于成了理解动力系统、振动、网络乃至整个图谱论的钥匙？</p>
+    </div>
+    <p class="lead">特征向量是矩阵的"骨架方向"。沿着这些方向，复杂的矩阵作用退化成一个简单的数乘（特征值）。找到它们，就相当于把矩阵搬到一套"天生合身"的坐标系里，让纠缠的运算彻底解耦——这就是对角化。算 \(A^k\)、解微分方程、预测网络长期行为、给图做聚类，都因这一步而豁然开朗。</p>
+    <div class="roadmap">
+      <span class="step">先认出<b>不变方向</b>（定义）</span><span class="arr">→</span>
+      <span class="step">用<b>特征多项式</b>把它们解出来</span><span class="arr">→</span>
+      <span class="step">用<b>对角化 / 相似</b>把矩阵化简</span>
+    </div>
+  </div>
+</header>
+
+<!-- 5.1 -->
+<section class="topic" id="s51">
+  <h2 class="kp"><span class="id">5.1</span> 特征值与特征向量的定义 <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">先建立最朴素的图像：在一台"拉伸 + 旋转"空间的机器（矩阵）里，有没有哪条方向，机器只拉伸它、不旋转它？有的话，这条方向就是特征向量，拉伸的倍数就是特征值。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>定义</div>
+    <div class="def">
+      <p>设 \(A\) 是 \(n\) 阶方阵。若存在<strong>非零</strong>向量 \(v\) 和标量 \(\lambda\)，使</p>
+      \[A v=\lambda v,\]
+      <p>则称 \(\lambda\) 为 \(A\) 的<span class="name">特征值</span>，\(v\) 为对应的<span class="name">特征向量</span>。几何上：\(A\) 把 \(v\) 映成它自己的 \(\lambda\) 倍——方向不变（\(\lambda&gt;0\)）或恰好反向（\(\lambda&lt;0\)），只改变长度。</p>
+      <p>对固定的 \(\lambda\)，所有满足 \(Av=\lambda v\) 的 \(v\)（连同零向量）构成一个子空间 \(\operatorname{Nul}(A-\lambda I)\)，称<span class="name">特征空间</span>。</p>
+    </div>
+    <p class="bridge">为什么强调"非零"？因为 \(v=\mathbf 0\) 对任何 \(\lambda\) 都满足 \(A\mathbf 0=\lambda\mathbf 0\)，毫无信息。特征向量的价值在于它指出了一条<em>实实在在的方向</em>，零向量没有方向，故被排除。把 \(Av=\lambda v\) 改写成 \((A-\lambda I)v=\mathbf 0\)，就接上了第 3 章的零空间——这是下一节解特征值的出发点。</p>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>核心定理：不同特征值的特征向量线性无关</div>
+    <div class="theorem">
+      <div class="th-head">定理　相异特征值 ⟹ 特征向量无关</div>
+      <div class="th-body">
+        <p>若 \(\lambda_1,\dots,\lambda_k\) 两两不同，\(v_i\) 是 \(\lambda_i\) 对应的特征向量，则 \(\{v_1,\dots,v_k\}\) 线性无关。这条定理是对角化的理论支柱。</p>
+        <div class="proof">
+          <ol class="steps">
+            <li><b>反证 + 取最短相关关系</b>：假设它们相关，则存在一个最短的非平凡关系 \(c_1v_1+\cdots+c_mv_m=\mathbf 0\)（系数都非零，\(m\) 最小）。</li>
+            <li><b>用 \(A\) 作用一次</b>：得 \(c_1\lambda_1v_1+\cdots+c_m\lambda_mv_m=\mathbf 0\)（因 \(Av_i=\lambda_iv_i\)）。</li>
+            <li><b>消去一个向量</b>：把原关系乘 \(\lambda_m\) 再相减，\(v_m\) 项消失：\(c_1(\lambda_1-\lambda_m)v_1+\cdots+c_{m-1}(\lambda_{m-1}-\lambda_m)v_{m-1}=\mathbf 0\)。</li>
+            <li><b>导出矛盾</b>：这是一个更短的关系。由于 \(\lambda_i-\lambda_m\ne0\)（特征值相异）且 \(c_i\ne0\)，系数仍非零，与"\(m\) 最小"矛盾。故原假设不成立，向量无关。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p class="hint"><b>立刻能用的推论：</b>\(n\) 阶矩阵若有 \(n\) 个<em>互异</em>特征值，就一定有 \(n\) 个无关特征向量，从而<strong>可对角化</strong>（5.3 节）。"特征值都不一样"是可对角化的一个简单充分条件。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <div class="case">
+        <div class="case-h">① 动力系统稳定性：特征值的大小决定"涨还是消"</div>
+        <div class="flow">迭代 xₖ₊₁=Axₖ → 沿特征方向各自 ×λ → |λ|>1 发散，|λ|<1 衰减</div>
+        <p>反复施加同一个矩阵（离散动力系统），任何初始向量都可分解到特征方向上，每一步沿第 \(i\) 个方向乘 \(\lambda_i\)。于是长期行为完全由特征值的模决定：\(|\lambda|&lt;1\) 的分量衰减消失，\(|\lambda|&gt;1\) 的爆炸增长，\(|\lambda|=1\) 的守恒。控制系统设计的"极点配置"，本质就是<strong>把特征值挪到单位圆内</strong>以保证稳定。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② 振动与共振：特征值 = 固有频率，特征向量 = 振型</div>
+        <div class="flow">结构刚度/质量矩阵 → 广义特征值问题 → 固有频率 ωᵢ 与振型 vᵢ</div>
+        <p>桥梁、机翼、建筑的自由振动归结为特征值问题，特征值给出<strong>固有频率</strong>，特征向量给出对应的<strong>振型</strong>（哪些部位一起晃）。外部激励频率撞上某个固有频率就会共振——塔科马大桥的坍塌就是活教材。工程师算出这些特征值，就是为了避开共振区。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 图与网络：主特征向量 = 重要性排名（直通 PageRank）</div>
+        <div class="flow">网络转移矩阵 → 最大特征值对应的特征向量 → 节点重要性 / 平稳分布</div>
+        <p>把网页链接、社交关注建成矩阵，其<strong>主特征向量（最大特征值对应）</strong>的分量大小就是节点的重要性排名。Google PageRank、社交网络的特征向量中心性，数学内核都是"求主特征向量"。第 8 章会把它与图的拉普拉斯谱、谱聚类串成一条线。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-head"><span class="dot"></span>交互实验 · 拖动 x，寻找"方向不变"的特征向量</div>
+    <div class="lab-body">
+      <canvas id="eigCv" class="plane" width="1000" height="800"></canvas>
+      <div class="lab-side">
+        <p class="hint">设定 \(2\times2\) 矩阵 \(A\)，拖动红色向量 \(x\)，观察蓝色 \(Ax\)。多数时候 \(Ax\) 偏离 \(x\)；当你把 \(x\) 拖到虚线（特征方向）上时，\(Ax\) 与 \(x\) 共线——你就找到了特征向量。</p>
+        <div class="matgrid" style="grid-template-columns:repeat(2,56px)">
+          <input id="eiga" value="2"><input id="eigb" value="1"><input id="eigc" value="0"><input id="eigd" value="1">
+        </div>
+        <div class="readout" id="eigOut"></div>
+        <div class="ctrl">
+          <button class="btn" data-eig="shear">剪切(实)</button>
+          <button class="btn" data-eig="sym">对称(正交特征向量)</button>
+          <button class="btn" data-eig="diag">对角</button>
+          <button class="btn" data-eig="rot">旋转(无实特征向量)</button>
+        </div>
+        <p class="hint">试"旋转"：纯旋转把每个方向都转走了，没有任何实方向能保持不变——它的特征值是复数。这解释了为什么实矩阵不一定有实特征向量。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>验证特征向量并求特征值<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>验证 \(v=(1,1)^\top\) 是 \(A=\begin{pmatrix}2&amp;1\\1&amp;2\end{pmatrix}\) 的特征向量，求对应特征值。</p>
+          <div class="think">思考过程</div>
+          <p>直接算 \(Av=\begin{pmatrix}2&amp;1\\1&amp;2\end{pmatrix}\begin{pmatrix}1\\1\end{pmatrix}=\begin{pmatrix}3\\3\end{pmatrix}=3\begin{pmatrix}1\\1\end{pmatrix}=3v\)。形如 \(Av=3v\)，故 \(v\) 是特征向量，特征值 \(\lambda=3\)。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>判定标准是 \(Av\) 必须是 \(v\) 的<strong>标量倍</strong>（方向一致），不是"\(Av\) 等于某个好看的向量"。要逐分量确认比例一致：\((3,3)=3\cdot(1,1)\) 两个分量比例都是 3，才算特征向量；若得到 \((3,4)\) 这种比例不一致的，就不是。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>由特征向量反推矩阵作用<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>已知 \(A\) 有特征对 \((\lambda_1,v_1)=(3,(1,1)^\top)\) 与 \((\lambda_2,v_2)=(1,(1,-1)^\top)\)。求 \(A(5,1)^\top\)，不必先求出 \(A\)。</p>
+          <div class="think">思考过程</div>
+          <p>把待求向量<strong>展开到特征基</strong>：设 \((5,1)=a(1,1)+b(1,-1)\)，解得 \(a=3,b=2\)。则 \(A(5,1)=a\lambda_1v_1+b\lambda_2v_2=3\cdot3\cdot(1,1)+2\cdot1\cdot(1,-1)=(9,9)+(2,-2)=(11,7)\)。</p>
+          <p>这正是对角化的威力预演：在特征基下，\(A\) 的作用就是"各分量分别乘对应特征值"，无需碰矩阵乘法。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>关键是<strong>先把向量分解到特征向量上</strong>，再让每个分量乘自己的特征值——不能用一个统一的 \(\lambda\) 去乘整个向量（除非该向量本身就是特征向量）。分解这一步省不得。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>特征空间可以是多维的<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>求 \(A=\begin{pmatrix}2&amp;0\\0&amp;2\end{pmatrix}=2I\) 的特征值与特征空间。</p>
+          <div class="think">思考过程</div>
+          <p>对<strong>任意</strong>非零 \(v\)，\(Av=2v\)。所以 \(\lambda=2\) 是唯一特征值，而它的特征空间是<strong>整个 \(\mathbb R^2\)</strong>（每个方向都是特征方向）。这里特征值 2 的"几何重数"是 2。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>一个特征值对应的特征向量<strong>不一定只有一条方向</strong>——它对应的是一个特征空间，可能是多维的。把"特征向量"想成"唯一一条线"是常见误区；纯量矩阵 \(kI\) 就是反例，它的特征空间撑满全空间。这也引出下一节"代数重数 vs 几何重数"的区别。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>关于"\(\lambda=0\) 是 \(A\) 的特征值"，下列说法正确的是？</p>
+    <div class="opt">A. 不可能，特征值必须非零　　B. 等价于 \(A\) 不可逆　　C. 等价于 \(A\) 可逆　　D. 等价于 \(A=0\)</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>B。</b>\(\lambda=0\) 是特征值 ⟺ 存在非零 \(v\) 使 \(Av=\mathbf 0\) ⟺ \(\operatorname{Nul}A\ne\{0\}\) ⟺ \(A\) 不可逆（\(\det A=0\)）。A 错——是<strong>特征向量</strong>必须非零，特征值可以是 0；C 恰恰相反；D 太强（\(A\) 只要奇异即可，不必为零阵）。这条把"特征值"与第 4 章"可逆性"接通了。</div>
+    </details>
+  </div>
+</section>
+
+<!-- 5.2 -->
+<section class="topic" id="s52">
+  <h2 class="kp"><span class="id">5.2</span> 特征多项式与代数重数 <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">定义告诉我们特征值"是什么"，但怎么把它们<strong>算出来</strong>？关键一步是把 \(Av=\lambda v\) 改写成 \((A-\lambda I)v=\mathbf 0\)：要有非零解，矩阵 \(A-\lambda I\) 必须奇异，即行列式为零。于是特征值就是一个多项式的根。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>定义</div>
+    <div class="def">
+      <p>\(A\) 的<span class="name">特征多项式</span>为</p>
+      \[p(\lambda)=\det(A-\lambda I),\]
+      <p>它是 \(\lambda\) 的 \(n\) 次多项式。特征值就是方程 \(p(\lambda)=0\)（<strong>特征方程</strong>）的根。某个根 \(\lambda_0\) 作为多项式根的重数，称它的<span class="name">代数重数</span>；而特征空间的维数 \(\dim\operatorname{Nul}(A-\lambda_0 I)\) 称它的<span class="name">几何重数</span>。</p>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>两条要点：特征值即特征方程根 · 几何重数 ≤ 代数重数</div>
+    <div class="theorem">
+      <div class="th-head">① \(\lambda\) 是特征值 ⟺ \(\det(A-\lambda I)=0\)</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li>\(\lambda\) 是特征值 ⟺ 存在非零 \(v\) 使 \((A-\lambda I)v=\mathbf 0\)。</li>
+            <li>齐次方程有非零解 ⟺ 系数矩阵 \(A-\lambda I\) 不可逆（第 3 章）。</li>
+            <li>不可逆 ⟺ \(\det(A-\lambda I)=0\)（第 4 章）。三步连起来即得。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p>这条把"求特征值"变成"解一个多项式方程"，是手算特征值的标准入口。</p>
+      </div>
+    </div>
+    <div class="theorem">
+      <div class="th-head">② 几何重数 \(\le\) 代数重数</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li><b>设几何重数为 \(g\)</b>：取特征空间的一组基 \(\{v_1,\dots,v_g\}\)，扩充成全空间的基，组成可逆矩阵 \(P=[v_1\cdots v_g\,|\,\cdots]\)。</li>
+            <li><b>换基看 \(A\) 的形状</b>：\(P^{-1}AP\) 的前 \(g\) 列因 \(Av_i=\lambda_0 v_i\) 而呈现 \(\left(\begin{smallmatrix}\lambda_0 I_g&amp;*\\0&amp;B\end{smallmatrix}\right)\) 的块上三角结构。</li>
+            <li><b>算特征多项式</b>：相似不改变特征多项式（5.4 节），故 \(p(\lambda)=\det(P^{-1}AP-\lambda I)=(\lambda_0-\lambda)^g\cdot\det(B-\lambda I)\)。</li>
+            <li><b>读重数</b>：因子 \((\lambda_0-\lambda)^g\) 表明 \(\lambda_0\) 作为根至少重 \(g\) 次，即代数重数 \(\ge g\)。故几何重数 \(\le\) 代数重数。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p class="hint"><b>为什么这条至关重要：</b>当某个特征值的几何重数<strong>严格小于</strong>代数重数时，特征向量"不够用"，矩阵<strong>无法对角化</strong>（5.3 节的判据）。两个重数是否相等，是可对角化的命门。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <div class="case">
+        <div class="case-h">① 迹与行列式 = 特征值的和与积（免算就能验算）</div>
+        <div class="flow">特征多项式系数 → tr A = Σλᵢ，det A = Πλᵢ</div>
+        <p>由特征多项式的系数可得两条好用的关系：<strong>所有特征值之和 = 迹 \(\operatorname{tr}A\)</strong>，<strong>之积 = 行列式 \(\det A\)</strong>。算完特征值，用"和等于迹、积等于行列式"一秒验算，几乎能抓住所有计算错误。在大型问题里，迹和行列式还常被用作不直接求全部特征值的"廉价代理量"。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② 谱半径决定迭代法收敛速度</div>
+        <div class="flow">迭代矩阵 → 谱半径 ρ=max|λ| → ρ<1 收敛，越小越快</div>
+        <p>雅可比、Gauss-Seidel 等解大型线性系统的迭代法，是否收敛、收敛多快，由迭代矩阵的<strong>谱半径</strong>（最大特征值的模）决定：\(\rho&lt;1\) 才收敛，\(\rho\) 越接近 0 越快。数值分析里设计预条件子，目标就是压低谱半径。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 重根预警：接近"缺陷矩阵"意味着数值敏感</div>
+        <div class="flow">特征值接近重根且几何重数不足 → 病态、对扰动极敏感</div>
+        <p>当矩阵的特征值接近重根、且几何重数跟不上时（接近"缺陷矩阵"），特征值/向量对微小扰动会剧烈变化，数值计算极不稳定。结构动力学里两个固有频率靠得很近时的"模态混叠"、控制系统里的近重极点，都需要特别处理。代数重数与几何重数的差距，是这类问题的预警灯。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>2×2 求特征值与特征向量<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>求 \(A=\begin{pmatrix}2&amp;1\\1&amp;2\end{pmatrix}\) 的特征值与特征向量。</p>
+          <div class="think">思考过程</div>
+          <p>特征多项式 \(\det(A-\lambda I)=\det\left(\begin{smallmatrix}2-\lambda&amp;1\\1&amp;2-\lambda\end{smallmatrix}\right)=(2-\lambda)^2-1=\lambda^2-4\lambda+3=(\lambda-1)(\lambda-3)\)。根为 \(\lambda_1=3,\lambda_2=1\)。<br>
+          \(\lambda=3\)：解 \((A-3I)v=\left(\begin{smallmatrix}-1&amp;1\\1&amp;-1\end{smallmatrix}\right)v=0\Rightarrow v_1=(1,1)^\top\)。<br>
+          \(\lambda=1\)：解 \((A-I)v=\left(\begin{smallmatrix}1&amp;1\\1&amp;1\end{smallmatrix}\right)v=0\Rightarrow v_2=(1,-1)^\top\)。</p>
+          <p>验算：和 \(3+1=4=\operatorname{tr}A\) ✓，积 \(3\cdot1=3=\det A\) ✓。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>① \(A-\lambda I\) 是<strong>只在对角线上减 \(\lambda\)</strong>，不是整个矩阵减 \(\lambda\)。② 求出 \(\lambda\) 后，特征向量要回到 \((A-\lambda I)v=0\) 解齐次方程，得到的是<strong>一整条方向</strong>（可任意非零缩放），写 \((1,1)\) 或 \((2,2)\) 都对。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>重根：区分代数与几何重数<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>求 \(A=\begin{pmatrix}3&amp;1\\0&amp;3\end{pmatrix}\) 的特征值，并比较其代数重数与几何重数。</p>
+          <div class="think">思考过程</div>
+          <p>\(\det(A-\lambda I)=(3-\lambda)^2\)，故 \(\lambda=3\)，<strong>代数重数 = 2</strong>。求特征空间：\((A-3I)v=\left(\begin{smallmatrix}0&amp;1\\0&amp;0\end{smallmatrix}\right)v=0\Rightarrow v_2=0\)，\(v_1\) 自由，特征向量只有方向 \((1,0)^\top\)，<strong>几何重数 = 1</strong>。</p>
+          <p>几何重数 1 &lt; 代数重数 2 → 特征向量不够 → 该矩阵<strong>不可对角化</strong>（缺陷矩阵）。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>看到一个重特征值，<strong>不能想当然认为特征空间就是二维</strong>。必须老老实实解 \((A-\lambda I)v=0\) 数自由变量个数。本例代数重数 2 但几何重数只有 1，正是"不可对角化"的典型——这是期末考的高频陷阱。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>三角矩阵的特征值<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>求 \(A=\begin{pmatrix}4&amp;2&amp;7\\0&amp;-1&amp;5\\0&amp;0&amp;3\end{pmatrix}\) 的特征值。</p>
+          <div class="think">思考过程</div>
+          <p>\(A-\lambda I\) 仍是上三角，其行列式 = 对角元之积：\((4-\lambda)(-1-\lambda)(3-\lambda)\)。故特征值就是<strong>对角元 \(4,-1,3\)</strong>，不必展开计算。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>"三角矩阵特征值 = 对角元"只对<strong>三角矩阵</strong>成立，对一般矩阵<strong>绝对不成立</strong>——一般矩阵的对角元不是特征值。学生常错误地把任意矩阵的对角元当特征值。只有上/下三角（含对角阵）才有这个便利。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>某 \(3\times3\) 矩阵特征多项式为 \((\lambda-2)^2(\lambda-5)\)，且 \(\lambda=2\) 的特征空间是 1 维。该矩阵可对角化吗？</p>
+    <div class="opt">A. 可以　　B. 不可以　　C. 信息不足　　D. 仅当对称时可以</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>B。</b>\(\lambda=2\) 代数重数 2，但几何重数（特征空间维数）只有 1，二者不等，特征向量凑不够 3 个 → 不可对角化。A 忽略了重数不匹配；C 错——给定的信息已足够判定；D 是无关条件。可对角化的判据正是"每个特征值的几何重数 = 代数重数"。</div>
+    </details>
+  </div>
+</section>
+
+<!-- 5.3 -->
+<section class="topic" id="s53">
+  <h2 class="kp"><span class="id">5.3</span> 对角化 <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">对角化是本章的高潮：如果一个矩阵有足够多的无关特征向量，我们就能把坐标系换到"特征向量基"上，让矩阵在那里变成一个干净的对角阵。所有复杂运算——求幂、解微分方程、预测网络演化——都因此被打散成一组互不干扰的标量运算。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>定义与判据</div>
+    <div class="def">
+      <p>方阵 \(A\) 称为<span class="name">可对角化</span>，若存在可逆矩阵 \(P\) 与对角矩阵 \(D\) 使 \(A=PDP^{-1}\)。此时 \(P\) 的各列是 \(A\) 的特征向量，\(D\) 的对角元是对应特征值。</p>
+      <p><span class="name">判据</span>：\(A\)（\(n\) 阶）可对角化 \(\iff\) 它有 \(n\) 个线性无关的特征向量 \(\iff\) <strong>每个特征值的几何重数 = 代数重数</strong>。</p>
+    </div>
+    <p class="bridge">回想第 1 章：\(A=PDP^{-1}\) 就是一次<strong>换基</strong>。\(P^{-1}\) 把向量从标准坐标换到特征向量坐标，\(D\) 在那套坐标里只做简单的逐轴缩放，\(P\) 再换回来。复杂的 \(A\) 被"翻译—简化—翻译回来"三步拆解。</p>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>对角化公式从何而来 + 它如何加速求幂</div>
+    <div class="theorem">
+      <div class="th-head">① 为什么 \(A=PDP^{-1}\)</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li><b>把 \(n\) 个特征关系并排写</b>：\(Av_1=\lambda_1v_1,\dots,Av_n=\lambda_nv_n\)。</li>
+            <li><b>合并成矩阵等式</b>：以 \(v_i\) 为列组成 \(P=[v_1\cdots v_n]\)，则左边 \(AP=[Av_1\cdots Av_n]=[\lambda_1v_1\cdots\lambda_nv_n]\)。</li>
+            <li><b>把右边写成 \(PD\)</b>：\([\lambda_1v_1\cdots\lambda_nv_n]=P\operatorname{diag}(\lambda_1,\dots,\lambda_n)=PD\)。故 \(AP=PD\)。</li>
+            <li><b>用无关性</b>：\(n\) 个特征向量无关 ⟹ \(P\) 可逆，右乘 \(P^{-1}\) 得 \(A=PDP^{-1}\)。无关性正是 \(P\) 可逆的来源，缺了它对角化就垮。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+    <div class="theorem">
+      <div class="th-head">② 对角化让 \(A^k\) 几乎免费</div>
+      <div class="th-body">
+        <p>\(A^k=(PDP^{-1})^k=PD^kP^{-1}\)（中间的 \(P^{-1}P\) 反复抵消，见第 2 章例 3），而 \(D^k=\operatorname{diag}(\lambda_1^k,\dots,\lambda_n^k)\) 只需对角元各自取幂。把 \(O(kn^3)\) 的反复矩阵乘，降为一次对角化 + 标量取幂。</p>
+        <p class="hint">推广：对任意函数 \(f\)，\(f(A)=Pf(D)P^{-1}\)，其中 \(f(D)=\operatorname{diag}(f(\lambda_i))\)。这把"矩阵指数 \(e^{At}\)"（解线性微分方程组的关键）也变成对角元各自取 \(e^{\lambda_i t}\)——动力系统的解就这么写出来了。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <div class="case">
+        <div class="case-h">① 求矩阵幂 / 解微分方程：解耦成独立标量问题</div>
+        <div class="flow">耦合系统 → 换到特征基 → n 个独立的一维问题 → 换回来</div>
+        <p>一组互相耦合的线性微分方程 \(\dot x=Ax\)，在特征基下解耦成 \(n\) 个独立的 \(\dot y_i=\lambda_i y_i\)，每个解就是 \(y_i(t)=y_i(0)e^{\lambda_i t}\)，再换回原坐标。机械振动的"模态分析"、电路的暂态响应，都是先对角化、把纠缠的系统拆成互不干扰的"模态"再各个击破。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② 马尔可夫链：主特征向量 = 平稳分布</div>
+        <div class="flow">转移矩阵 P → 对角化 → λ=1 对应平稳分布，其余 |λ|<1 衰减</div>
+        <p>马尔可夫链的状态分布反复乘转移矩阵。对角化后看得一清二楚：特征值 \(\lambda=1\) 对应的特征向量就是<strong>平稳分布</strong>（长期不变），其余 \(|\lambda|&lt;1\) 的分量随时间衰减消失，且<strong>第二大特征值</strong>决定收敛快慢（混合时间）。PageRank、天气预测、排队系统的长期行为，全靠这套。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 一个诚实的边界：不是所有矩阵都能对角化</div>
+        <div class="flow">缺陷矩阵（几何重数<代数重数）→ 退而求其次：Jordan 标准形 / Schur 分解</div>
+        <p>当特征向量不够（缺陷矩阵），对角化失效。工程上有替代品：理论上用 Jordan 标准形（接近对角的分块），数值上用更稳的 Schur 分解（化为三角阵）。而下一章会看到一个无比美好的特例——<strong>实对称矩阵永远可以对角化，而且能用正交矩阵</strong>（谱定理），这正是图的拉普拉斯、协方差矩阵的福利。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-head"><span class="dot"></span>交互实验 · 幂迭代：向量自动转向主特征方向</div>
+    <div class="lab-body">
+      <canvas id="powCv" class="plane" width="1000" height="800"></canvas>
+      <div class="lab-side">
+        <p class="hint">固定 \(A=\left(\begin{smallmatrix}2&amp;1\\1&amp;2\end{smallmatrix}\right)\)（主特征值 3，方向 \((1,1)\)）。每点一次"单步"，就把当前向量 \(x\) 变成 \(Ax\) 再归一化。看红箭头如何一步步转向绿色主特征方向。</p>
+        <div class="readout" id="powOut"></div>
+        <div class="ctrl">
+          <button class="btn" id="powStep">单步迭代 ▶</button>
+          <button class="btn primary" id="powPlay">▶ 自动迭代</button>
+          <button class="btn" id="powReset">重置</button>
+        </div>
+        <p class="hint">这就是<strong>幂迭代法</strong>：不必解特征方程，只靠反复乘矩阵 + 归一化，向量就自动收敛到主特征向量。Google 早期算 PageRank 用的正是它——对几十亿维矩阵，这是唯一可行的办法。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>对角化一个矩阵<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>对 \(A=\begin{pmatrix}2&amp;1\\1&amp;2\end{pmatrix}\) 求 \(P,D\) 使 \(A=PDP^{-1}\)。</p>
+          <div class="think">思考过程</div>
+          <p>由 5.2 例 1，特征对为 \((3,(1,1)^\top)\) 与 \((1,(1,-1)^\top)\)，两特征值互异 → 可对角化。把特征向量按列拼成 \(P=\begin{pmatrix}1&amp;1\\1&amp;-1\end{pmatrix}\)，对应特征值按<strong>相同顺序</strong>放进 \(D=\begin{pmatrix}3&amp;0\\0&amp;1\end{pmatrix}\)。\(\det P=-2\)，\(P^{-1}=\tfrac1{-2}\left(\begin{smallmatrix}-1&amp;-1\\-1&amp;1\end{smallmatrix}\right)\)。即 \(A=PDP^{-1}\)。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>\(P\) 的列与 \(D\) 的对角元<strong>顺序必须一一对应</strong>：第 1 列特征向量配 \(D\) 第 1 个特征值。若把 \(D\) 写成 \(\operatorname{diag}(1,3)\) 却仍用原 \(P\)，等式就错了。换列顺序时 \(D\) 要同步换。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>用对角化求矩阵的高次幂<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>用上题结果求 \(A^{10}\) 作用在 \((1,0)^\top\) 上的结果（量级即可）。</p>
+          <div class="think">思考过程</div>
+          <p>\(A^{10}=PD^{10}P^{-1}\)，\(D^{10}=\operatorname{diag}(3^{10},1^{10})=\operatorname{diag}(59049,1)\)。先把 \((1,0)\) 分解到特征基：\((1,0)=\tfrac12(1,1)+\tfrac12(1,-1)\)。则 \(A^{10}(1,0)=\tfrac12\cdot3^{10}(1,1)+\tfrac12\cdot1(1,-1)\approx\tfrac{59049}2(1,1)\)，几乎完全倒向主特征方向 \((1,1)\)。</p>
+          <p>这定量印证了幂迭代实验：高次幂下，主特征值 \(3^{10}\) 把 \(1^{10}\) 彻底压倒，向量被"拽"向主特征方向。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>是 \(D\) 取幂、<strong>不是 \(P\) 取幂</strong>：\(A^{10}=PD^{10}P^{-1}\)，绝不是 \(P^{10}D^{10}P^{-10}\)。中间 \(P^{-1}P\) 的抵消机制决定了只有 \(D\) 被反复作用。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>判断能否对角化<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>\(A=\begin{pmatrix}5&amp;-1\\1&amp;3\end{pmatrix}\) 能否对角化？</p>
+          <div class="think">思考过程</div>
+          <p>\(\det(A-\lambda I)=(5-\lambda)(3-\lambda)+1=\lambda^2-8\lambda+16=(\lambda-4)^2\)。重特征值 \(\lambda=4\)，代数重数 2。查几何重数：\((A-4I)=\left(\begin{smallmatrix}1&amp;-1\\1&amp;-1\end{smallmatrix}\right)\)，秩 1，零空间维数 \(=2-1=1\)，几何重数 1。</p>
+          <p>几何重数 1 &lt; 代数重数 2 → <strong>不可对角化</strong>。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>有重根时<strong>必须查几何重数</strong>才能下结论，不能只看到 \((\lambda-4)^2\) 就慌、也不能默认能对角化。互异特征值才能"免检"对角化；一旦出现重根，几何重数是否补足是唯一裁判。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>下列哪种情形<strong>保证</strong> \(n\) 阶矩阵 \(A\) 可对角化？</p>
+    <div class="opt">A. \(A\) 有 \(n\) 个互异特征值　　B. \(A\) 可逆　　C. \(\det A\ne0\)　　D. \(A\) 是上三角</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>A。</b>\(n\) 个互异特征值 → \(n\) 个无关特征向量（5.1 定理）→ 可对角化。B、C 等价（可逆），但可逆与可对角化无关——可逆矩阵也可能是缺陷的（如本节例 3，\(\det=16\ne0\) 却不可对角化）；D 上三角矩阵特征值是对角元，但若有重根仍可能不可对角化。互异特征值是<strong>充分非必要</strong>条件。</div>
+    </details>
+  </div>
+</section>
+
+<!-- 5.4 -->
+<section class="topic" id="s54">
+  <h2 class="kp"><span class="id">5.4</span> 相似矩阵 <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">对角化 \(A=PDP^{-1}\) 是"相似"这个更一般关系的特例。两个矩阵相似，意味着它们其实是<strong>同一个线性变换在不同基下的两张面孔</strong>。凡是"不随基改变"的量（特征值、迹、行列式、秩），相似矩阵必定共享——这给了我们一组强有力的不变量。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>定义</div>
+    <div class="def">
+      <p>若存在可逆矩阵 \(P\) 使 \(B=P^{-1}AP\)，则称 \(A\) 与 \(B\) <span class="name">相似</span>。其含义：\(A\) 与 \(B\) 表示同一个线性变换，只是选用了不同的基，\(P\) 是两套基之间的过渡矩阵（第 1.5 节）。</p>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>相似不变量：特征多项式（从而特征值、迹、行列式）</div>
+    <div class="theorem">
+      <div class="th-head">定理　相似矩阵有相同的特征多项式</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li><b>写出 \(B\) 的特征多项式</b>：\(\det(B-\lambda I)=\det(P^{-1}AP-\lambda I)\)。</li>
+            <li><b>把 \(\lambda I\) 也"夹"进去</b>：\(\lambda I=P^{-1}(\lambda I)P\)，故 \(P^{-1}AP-\lambda I=P^{-1}(A-\lambda I)P\)。</li>
+            <li><b>用行列式乘法定理</b>：\(\det(P^{-1}(A-\lambda I)P)=\det(P^{-1})\det(A-\lambda I)\det(P)\)。</li>
+            <li><b>抵消</b>：\(\det(P^{-1})\det(P)=\det(P^{-1}P)=\det I=1\)，故 \(\det(B-\lambda I)=\det(A-\lambda I)\)。两者特征多项式相同。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p class="hint"><b>一连串推论：</b>特征多项式相同 ⟹ <strong>特征值相同</strong>（含重数）；又因迹 = 特征值之和、行列式 = 特征值之积，故<strong>相似矩阵的迹、行列式、秩都相等</strong>。这些就是判断"两个矩阵能否相似"的必要条件——只要有一个不等，就不相似。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <div class="case">
+        <div class="case-h">① "换基化简"的统一框架：对角化只是最理想的一站</div>
+        <div class="flow">同一变换在不同基 → 选最方便的基 → 对角 / Jordan / Schur 形</div>
+        <p>相似变换就是"换一套基重看同一台机器"。我们总想换到最简单的基：能对角化就化对角；不能就退到 Jordan 标准形（理论分析）或 Schur 三角形（数值稳定）。整个"矩阵标准形"理论，都是在问"相似类里最简单的代表长什么样"。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② 数值算法 QR 迭代：用一串相似变换逼出特征值</div>
+        <div class="flow">A → 反复正交相似变换 → 收敛到（拟）上三角 → 读对角线得特征值</div>
+        <p>实际计算特征值的主力算法（QR 迭代）就是不断对 \(A\) 做正交相似变换 \(A\to Q^\top A Q\)，每步都保持特征值不变（相似不变量！），同时把矩阵逐渐逼成上三角，最后从对角线直接读出全部特征值。"相似不改变特征值"这条性质，是这类算法成立的根基。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 图同构的必要条件：邻接矩阵的谱</div>
+        <div class="flow">两图同构 → 邻接矩阵相似（经置换）→ 必有相同的谱</div>
+        <p>给图的顶点重新编号，邻接矩阵变为 \(P A P^\top\)（置换相似），特征值不变。所以<strong>两个同构的图必有相同的邻接谱</strong>。谱因此成为图同构判定的一个快速<em>必要</em>筛子：谱不同则一定不同构。（反之不真——存在"同谱非同构"的图，这也正是谱图论里有趣的研究课题。）</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>用不变量判断不相似<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>判断 \(A=\begin{pmatrix}1&amp;0\\0&amp;2\end{pmatrix}\) 与 \(B=\begin{pmatrix}1&amp;0\\0&amp;3\end{pmatrix}\) 是否相似。</p>
+          <div class="think">思考过程</div>
+          <p>比较不变量即可。\(\operatorname{tr}A=3,\ \operatorname{tr}B=4\)，迹不同。相似矩阵迹必相等，故<strong>不相似</strong>，连特征向量都不用算。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>用不变量证<strong>不相似</strong>非常高效（任一不变量不等即可下结论）；但不变量全相等<strong>不能</strong>直接断定相似——它们只是必要条件。例如下题。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>不变量全同也未必相似<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>\(A=\begin{pmatrix}3&amp;0\\0&amp;3\end{pmatrix}\) 与 \(B=\begin{pmatrix}3&amp;1\\0&amp;3\end{pmatrix}\) 的迹、行列式、特征值都相同。它们相似吗？</p>
+          <div class="think">思考过程</div>
+          <p>不相似！\(A=3I\) 是纯量矩阵，对<strong>任何</strong>可逆 \(P\) 都有 \(P^{-1}(3I)P=3I=A\)——它只与自己相似。而 \(B\ne A\)，所以 \(B\) 不可能与 \(A\) 相似。从重数看：\(A\) 的 \(\lambda=3\) 几何重数 2，\(B\) 的几何重数只有 1，几何重数也是相似不变量，二者不等。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>"特征值相同"<strong>不</strong>等于"相似"。还要看几何重数（Jordan 结构）。本例两矩阵特征值完全相同（都是 3、3），却因 Jordan 块结构不同而不相似。把"同特征值"误当"相似"的充分条件，是这一节最深的坑。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>相似保持矩阵幂的结构<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>若 \(B=P^{-1}AP\)，证明 \(B^k=P^{-1}A^kP\)，并说明它的用途。</p>
+          <div class="think">思考过程</div>
+          <p>归纳：\(B^2=(P^{-1}AP)(P^{-1}AP)=P^{-1}A(PP^{-1})AP=P^{-1}A^2P\)，中间 \(PP^{-1}=I\) 抵消。一般地 \(B^k=P^{-1}A^kP\)。</p>
+          <p><strong>用途：</strong>这正是对角化求幂的原理——取 \(A=D\)（对角阵）反过来用，就得到 \(A^k=PD^kP^{-1}\)。相似关系把"求一般矩阵的幂"转化为"求对角阵的幂"，是 5.3 节加速的根本机制。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>抵消只发生在<strong>相邻</strong>的 \(P\) 与 \(P^{-1}\) 之间。务必保持 \(P^{-1}A\cdots AP\) 的夹心结构，写成 \(P^{-k}A^kP^k\) 是错的。这与第 2 章对角化求幂的易错点同源。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>下列哪个量<strong>不是</strong>相似不变量（即可能在相似变换下改变）？</p>
+    <div class="opt">A. 特征值　　B. 迹　　C. 行列式　　D. 矩阵的具体元素</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>D。</b>相似就是"换基重看同一变换"，具体元素当然随基改变（这正是相似的意义所在）。A、B、C 都是相似不变量：特征多项式相同 ⟹ 特征值、迹、行列式都不变。记住口诀"相似保谱"，凡由特征值决定的量都不变，凡依赖坐标表示的量（元素）都可变。</div>
+    </details>
+  </div>
+</section>
+
+<section class="summary-box" id="summary">
+  <h3>本章小结</h3>
+  <ol>
+    <li><strong>特征向量</strong>是矩阵作用下"方向不变"的方向，<strong>特征值</strong>是对应的缩放倍数（\(Av=\lambda v\)，\(v\ne 0\)）。相异特征值的特征向量必无关。</li>
+    <li><strong>特征多项式</strong> \(\det(A-\lambda I)=0\) 给出特征值；<strong>几何重数 ≤ 代数重数</strong>，二者是否相等是可对角化的命门。迹 = Σλ，行列式 = Πλ（验算神器）。</li>
+    <li><strong>对角化</strong> \(A=PDP^{-1}\)（有 \(n\) 个无关特征向量时成立）把矩阵搬到特征基上，使 \(A^k=PD^kP^{-1}\)、\(f(A)=Pf(D)P^{-1}\) 几乎免费——解耦微分方程、马尔可夫平稳分布、幂迭代/PageRank。</li>
+    <li><strong>相似</strong> \(B=P^{-1}AP\) = 同一变换换基；<strong>特征多项式、特征值、迹、行列式、秩</strong>都是相似不变量（保谱），但"同特征值"不等于"相似"（还看 Jordan 结构）。</li>
+    <li>图论接口：主特征向量 = 重要性排名；邻接谱是图同构的必要条件，下章的谱定理将保证对称矩阵<strong>总能</strong>正交对角化。</li>
+  </ol>
+</section>
+
+<div class="chap-nav">
+  <a class="prev" href="chapter4.html"><span class="dir">◂ 上一章</span><div class="t">第四章 · 行列式</div></a>
+  <a class="next" href="chapter6.html"><span class="dir">下一章 ▸</span><div class="t">第六章 · 内积空间</div></a>
+</div>
+
+</main>
+</div>
+<div class="chop"><img src="assets/built-by-jamespan.png" alt="Built by JamesPAN · Conçu par JamesPAN"></div>
+</div>
+</body>
+</html>

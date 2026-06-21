@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第二章 矩阵 · 线性代数详解</title>
+<link rel="stylesheet" href="assets/style.css">
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)'],['$','$']],displayMath:[['\\[','\\]'],['$$','$$']]},svg:{fontCache:'global'}};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" async></script>
+<script src="assets/lab.js" defer></script>
+</head>
+<body>
+<div class="paper-sheet">
+<div id="progress"></div>
+
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" type="button" aria-label="目录" aria-controls="aside" aria-expanded="false">☰</button>
+  <a class="home" href="index.html">◂ 总目录</a>
+  <span class="here">第二章 · 矩阵</span>
+  <span class="spacer"></span>
+  <a class="chip" href="chapter1.html">◂ 上一章</a>
+  <a class="chip" href="chapter3.html">下一章 ▸</a>
+</header>
+
+<div class="layout">
+<aside id="aside" aria-label="本章目录">
+  <div class="toc-title">本章知识点</div>
+  <nav id="nav">
+    <a href="#s21">2.1 基本运算速览</a>
+    <a href="#s22" class="detail">2.2 特殊矩阵</a>
+    <a href="#s23" class="detail">2.3 转置与逆</a>
+    <a href="#s24" class="detail">2.4 分块矩阵</a>
+    <a href="#summary">本章小结</a>
+  </nav>
+</aside>
+
+<main>
+<header class="hero">
+  <canvas id="heroCanvas"></canvas>
+  <div class="inner">
+    <div class="kicker">第二章</div>
+    <h1><em>矩阵</em>：线性变换的坐标表示</h1>
+    <div class="question">
+      <div class="q-label">本章要回答的问题</div>
+      <p>第一章的"换基"用到了矩阵。但矩阵到底是什么？它只是一张数表，还是别的？——<strong>矩阵是一台"作用在向量上的机器"：它把空间作线性的拉伸、旋转、剪切。读懂这台机器的几种典型型号（特殊矩阵）、如何把它倒着开（逆）、如何拆成零件并行运转（分块），本章就通了。</strong></p>
+    </div>
+    <p class="lead">理解矩阵有两种视角：静态地把它看成数表，或动态地把它看成"对空间的一个操作"。后者才是线性代数的灵魂。一旦你能在脑中"看见"一个矩阵正在旋转或压扁平面，特殊矩阵的性质、逆的存在性、分块的意义就都成了顺理成章的事，而不是要背的公式。</p>
+    <div class="roadmap">
+      <span class="step">先把<b>乘法 = 变换复合</b>这件事坐实</span><span class="arr">→</span>
+      <span class="step">认识几种<b>特殊矩阵</b>的几何角色</span><span class="arr">→</span>
+      <span class="step">学会<b>转置/逆</b>与<b>分块</b>两套结构工具</span>
+    </div>
+  </div>
+</header>
+
+<!-- 2.1 速览 -->
+<section class="topic brief" id="s21">
+  <h2 class="kp"><span class="id">2.1</span> 矩阵基本运算 <span class="badge-brief">核心速览</span></h2>
+  <p class="lead">三种运算，一个核心直觉。加法与数乘逐元素进行，没什么悬念；真正要抓住的是乘法。</p>
+  <p><strong>乘法的定义式</strong> \((AB)_{ij}=\sum_k A_{ik}B_{kj}\) 背后藏着一句更有用的话：<strong>\(AB\) 的第 \(j\) 列 = \(A\) 作用在 \(B\) 的第 \(j\) 列上</strong>。也就是说，矩阵乘矩阵，等于"让 \(A\) 这台机器依次处理 \(B\) 的每一列"。这把抽象的双重求和变成了可视的图像。</p>
+  <p>由此立刻得到三条要刻进肌肉记忆的事实：① <strong>一般不可交换</strong>，\(AB\ne BA\)（先旋转后剪切 ≠ 先剪切后旋转）；② <strong>结合律成立</strong>，\((AB)C=A(BC)\)；③ <strong>乘法 = 变换复合</strong>，\(AB\) 表示"先做 \(B\)、再做 \(A\)"——顺序从右往左，和函数复合 \(f(g(x))\) 一致。</p>
+  <div class="callout"><div class="k">⚙️</div><div class="t"><b>工程与图论：</b>矩阵乘法是神经网络前向传播、图形管线、科学计算的算力主战场（GPU 为它而生）。在图论里，若 \(A\) 是邻接矩阵，则 \((A^k)_{ij}\) 恰好等于"从节点 \(i\) 到 \(j\)、长度为 \(k\) 的途径数"——一个纯组合问题被矩阵乘法一口吞下。</div></div>
+</section>
+
+<!-- 2.2 特殊矩阵 -->
+<section class="topic" id="s22">
+  <h2 class="kp"><span class="id">2.2</span> 特殊矩阵 <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">通用矩阵什么都能干，但工程里反复出现的，是几类"性格鲜明"的特殊矩阵。认得它们，等于认得几种典型的几何动作：纯缩放、纯旋转、纯重排。它们的好性质（保长、可逆、易求逆）是后续数值算法稳定高效的根基。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>四类主角及其几何角色</div>
+    <table class="mtab">
+      <tr><th>名称</th><th>定义</th><th>几何角色</th><th>关键性质</th></tr>
+      <tr><td>对角矩阵 \(D\)</td><td>\(i\ne j\Rightarrow d_{ij}=0\)</td><td>沿各坐标轴独立缩放</td><td>\(D^k\) 仍对角，幂只需对角元各自取幂</td></tr>
+      <tr><td>对称矩阵 \(S\)</td><td>\(S^\top=S\)</td><td>无旋转的"纯拉伸"（沿正交主轴）</td><td>实对称必可<strong>正交对角化</strong>（谱定理，第7章）</td></tr>
+      <tr><td>正交矩阵 \(Q\)</td><td>\(Q^\top Q=I\)</td><td>旋转或反射（刚体运动）</td><td>保长保角；\(Q^{-1}=Q^\top\)；\(\det Q=\pm1\)</td></tr>
+      <tr><td>置换矩阵 \(P\)</td><td>每行每列恰一个 1</td><td>重新排列坐标分量</td><td>\(P^{-1}=P^\top\)（也是正交阵）；\(\det=\pm1\)</td></tr>
+    </table>
+    <p class="bridge">这四类不是孤立的：置换矩阵是一种特殊的正交矩阵；对角矩阵是一种特殊的对称矩阵。它们共同的价值在于"<strong>用极少的信息编码一个明确的几何动作</strong>"，因此既省存储又数值友好。下面挑最常被考、最易出错的"正交矩阵保长度"做一个完整证明。</p>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>正交矩阵为什么"不变形"</div>
+    <div class="theorem">
+      <div class="th-head">定理　\(Q^\top Q=I\) ⟺ \(Q\) 保持长度与角度</div>
+      <div class="th-body">
+        <p>"保长度"指 \(\|Qx\|=\|x\|\) 对一切 \(x\) 成立；更强的"保内积"指 \(\langle Qx,Qy\rangle=\langle x,y\rangle\)。</p>
+        <div class="proof">
+          <ol class="steps">
+            <li><b>正向（代数 ⇒ 几何）</b>：用内积 = 转置乘积这个桥梁，\(\|Qx\|^2=(Qx)^\top(Qx)=x^\top(Q^\top Q)x\)。代入 \(Q^\top Q=I\) 得 \(x^\top I x=\|x\|^2\)。开方即 \(\|Qx\|=\|x\|\)。对一般内积同理：\(\langle Qx,Qy\rangle=x^\top Q^\top Q\,y=x^\top y=\langle x,y\rangle\)。</li>
+            <li><b>反向（几何 ⇒ 代数）</b>：设保内积。则 \(x^\top(Q^\top Q-I)y=0\) 对一切 \(x,y\) 成立。</li>
+            <li><b>"探针法"取特殊向量</b>：令 \(x=e_i,\ y=e_j\)（标准基向量），代入得矩阵 \(Q^\top Q-I\) 的第 \((i,j)\) 个元素为零。</li>
+            <li>对所有 \(i,j\) 都成立，意味着 \(Q^\top Q-I=0\)，即 \(Q^\top Q=I\)。两个方向都通了。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p class="hint"><b>顺带的推论：</b>由 \(Q^\top Q=I\) 取行列式，\(\det(Q^\top)\det(Q)=\det(Q)^2=1\)，故 \(\det Q=\pm1\)。\(+1\) 是纯旋转（保持手性），\(-1\) 含一次反射（翻转手性，如照镜子）。这解释了为什么三维旋转矩阵的行列式恒为 \(+1\)。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <div class="case">
+        <div class="case-h">① 正交矩阵：相机姿态与"误差不放大"</div>
+        <div class="flow">传感器读数 → 乘旋转矩阵换姿态 → 误差被原样保留，不被放大</div>
+        <p>无人机/手机里的姿态用旋转矩阵（正交阵）表示。正交变换的<strong>条件数恒为 1</strong>，意味着输入有 \(0.1\%\) 误差，输出还是 \(0.1\%\) 误差——绝不放大。这正是 QR 分解、傅里叶变换都偏爱正交矩阵的原因：把"病态"的计算改写成一串正交操作，数值稳定性立刻改善。一个反例：用接近奇异的矩阵做变换，\(0.1\%\) 的输入误差可能被放大成 \(100\%\) 的废结果。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② 对称矩阵：协方差、惯量、二次型，以及图的拉普拉斯</div>
+        <div class="flow">真实数据 → 协方差矩阵（对称）→ 谱定理保证实特征值、正交特征向量 → PCA</div>
+        <p>统计里的协方差矩阵 \(\Sigma\)、力学里的惯量张量、优化里的二次型 \(x^\top Ax\)、以及图论里的邻接矩阵与拉普拉斯矩阵——全都对称。对称性不是巧合，它<strong>保证特征值是实数、特征向量可取正交</strong>（谱定理）。没有这条，PCA 找不到正交主轴，谱聚类也无从谈起。第 7、8 章整章都站在"对称"这块地基上。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 置换矩阵：高斯消元选主元、图的同构判定</div>
+        <div class="flow">消元遇到零主元 → 左乘置换矩阵换行 → PA = LU</div>
+        <p>数值解方程时若主元为 0 或过小，要换行，这一步用置换矩阵 \(P\) 记录，于是分解写成 \(PA=LU\)。在图论里，给图的顶点重新编号相当于 \(A\mapsto PAP^\top\)；两个图同构当且仅当存在置换矩阵使它们的邻接矩阵相等——置换矩阵把"重排标签"这件事代数化了。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-head"><span class="dot"></span>交互实验 · 变换 playground：特殊矩阵如何作用于平面</div>
+    <div class="lab-body">
+      <canvas id="t1Cv" class="plane" width="1000" height="800"></canvas>
+      <div class="lab-side">
+        <p class="hint">下方 \(2\times2\) 矩阵作用在单位方格 + "F"形上（用 F 是为了能看出旋转/反射）。逐个试预设，盯住三件事：长度变没变、直角还是不是直角、面积放大了多少。</p>
+        <div class="matgrid" style="grid-template-columns:repeat(2,56px)">
+          <input id="t1a" value="1"><input id="t1b" value="0"><input id="t1c" value="0"><input id="t1d" value="1">
+        </div>
+        <div class="readout" id="t1Out"></div>
+        <div class="ctrl">
+          <button class="btn" data-t1="rot">旋转30°</button>
+          <button class="btn" data-t1="refl">反射</button>
+          <button class="btn" data-t1="scale">缩放</button>
+          <button class="btn" data-t1="shear">剪切</button>
+          <button class="btn" data-t1="proj">投影(奇异)</button>
+          <button class="btn primary" data-t1="id">复位 I</button>
+        </div>
+        <p class="hint">旋转/反射保长度（det=±1）；剪切保面积但改角度；投影把 det 压成 0、平面塌成一条线。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>验证旋转矩阵正交<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>证明 \(R(\theta)=\begin{pmatrix}\cos\theta&amp;-\sin\theta\\\sin\theta&amp;\cos\theta\end{pmatrix}\) 是正交矩阵，并求其逆。</p>
+          <div class="think">思考过程</div>
+          <p>只需验 \(R^\top R=I\)。\(R^\top R=\begin{pmatrix}\cos\theta&amp;\sin\theta\\-\sin\theta&amp;\cos\theta\end{pmatrix}\begin{pmatrix}\cos\theta&amp;-\sin\theta\\\sin\theta&amp;\cos\theta\end{pmatrix}\)。左上元 \(\cos^2\theta+\sin^2\theta=1\)，右下同理为 1；两个非对角元 \(-\cos\theta\sin\theta+\sin\theta\cos\theta=0\)。故 \(R^\top R=I\)，正交。其逆 \(R^{-1}=R^\top=R(-\theta)\)：旋转 \(\theta\) 的逆，就是旋转 \(-\theta\)，几何上完全合理。\(\det R=\cos^2\theta+\sin^2\theta=1\)，是纯旋转。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>写 \(R^\top\) 时别把 \(-\sin\theta\) 的负号丢了——转置是沿主对角线翻折，非对角元 \(-\sin\theta\) 与 \(\sin\theta\) 互换位置。许多人此处写错符号，导致 \(R^\top R\) 算不出单位阵。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>置换矩阵的逆与定向<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>设 \(P=\begin{pmatrix}0&amp;1&amp;0\\0&amp;0&amp;1\\1&amp;0&amp;0\end{pmatrix}\)。说明 \(P\) 对向量做了什么，求 \(P^{-1}\) 与 \(\det P\)。</p>
+          <div class="think">思考过程</div>
+          <p>把 \(P\) 作用在 \((x_1,x_2,x_3)^\top\)：第一行取出 \(x_2\)、第二行取出 \(x_3\)、第三行取出 \(x_1\)，结果 \((x_2,x_3,x_1)^\top\)——这是一次循环左移。逆就是反向移位（循环右移）：\(P^{-1}=P^\top=\begin{pmatrix}0&amp;0&amp;1\\1&amp;0&amp;0\\0&amp;1&amp;0\end{pmatrix}\)。这个置换是一个 3-循环，3-循环是偶置换，故 \(\det P=+1\)。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>① 置换矩阵的逆一定等于转置，别去硬算伴随。② 行列式的正负 = 置换的奇偶：交换两行/对换是奇（\(\det=-1\)），3-循环 =两次对换 = 偶（\(\det=+1\)）。把"循环长度"与"奇偶"混淆是常见错误：\(k\)-循环的奇偶看 \(k-1\) 的奇偶。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>对角矩阵的幂与图上游走计数<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>设 \(A=PDP^{-1}\)，\(D=\operatorname{diag}(\lambda_1,\lambda_2)\)。证明 \(A^k=PD^kP^{-1}\)，并说明它如何加速"图上长度 \(k\) 的途径计数"。</p>
+          <div class="think">思考过程</div>
+          <p>用归纳法。\(A^2=(PDP^{-1})(PDP^{-1})=PD\,(P^{-1}P)\,DP^{-1}=PD^2P^{-1}\)，中间的 \(P^{-1}P=I\) 抵消掉了。设 \(A^{k-1}=PD^{k-1}P^{-1}\)，则 \(A^k=A^{k-1}A=PD^{k-1}(P^{-1}P)DP^{-1}=PD^kP^{-1}\)。而 \(D^k=\operatorname{diag}(\lambda_1^k,\lambda_2^k)\)——对角阵取幂只是对角元各自取幂，几乎不花代价。</p>
+          <p><strong>图论意义：</strong>若 \(A\) 是邻接矩阵，\((A^k)_{ij}\) 是从 \(i\) 到 \(j\) 长度 \(k\) 的途径数。直接算要做 \(k-1\) 次矩阵乘（\(O(kn^3)\)）；先对角化，则 \(A^k=PD^kP^{-1}\) 把主要代价降为标量取幂 \(\lambda_i^k\)。这就是谱方法"用特征值预测网络长期行为"的根。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>中间的 \(P^{-1}P\) 必须真的相邻才能抵消——写 \(A^k=P^kD^kP^{-k}\) 是错的（除非 \(P\) 与 \(D\) 可交换，一般不可）。务必保持 \(PD\cdots DP^{-1}\) 这种"\(P\) 在最左、\(P^{-1}\) 在最右、中间全是 \(D\)"的夹心结构。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>若 \(Q\) 是正交矩阵，下列哪个量在变换 \(x\mapsto Qx\) 下<strong>一定不变</strong>？</p>
+    <div class="opt">A. 向量的各个分量　　B. 向量的长度　　C. 向量所在的象限　　D. 矩阵的迹</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>B。</b>正交变换保长度（也保角度），这是它的定义性质。A 错——分量当然随旋转改变；C 错——旋转会把向量转到别的象限；D 是矩阵的属性，与"对向量做变换"无关，属偷换概念的干扰项。</div>
+    </details>
+  </div>
+</section>
+
+<!-- 2.3 转置与逆 -->
+<section class="topic" id="s23">
+  <h2 class="kp"><span class="id">2.3</span> 矩阵的转置与逆 <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">如果矩阵是"把空间变形的机器"，那么<strong>逆</strong>就是"把变形精确还原的反向机器"，<strong>转置</strong>则是一个看似简单、实则与内积/正交/最小二乘深度纠缠的操作。这一节的几条恒等式，是后面每一章都要用的基本工具。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>定义</div>
+    <div class="def">
+      <p><span class="name">转置</span> \((A^\top)_{ij}=A_{ji}\)：沿主对角线翻折，行变列、列变行。</p>
+      <p><span class="name">逆</span>：方阵 \(A\) 可逆，指存在 \(A^{-1}\) 使 \(AA^{-1}=A^{-1}A=I\)。下面这一串是<strong>彼此等价</strong>的"可逆判据"，记熟它们等于拿到一把万能钥匙：</p>
+      <p style="text-align:center">\(A\) 可逆 \(\iff\det A\ne0\iff\) 满秩 \(\iff\) 列（行）线性无关 \(\iff Ax=\mathbf 0\) 只有零解 \(\iff\) 变换不"压扁"空间。</p>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>三条核心恒等式，逐条推</div>
+    <div class="theorem">
+      <div class="th-head">① 转置的反序律　\((AB)^\top=B^\top A^\top\)</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li>逐元素比对。左边第 \((i,j)\) 元 \(\big((AB)^\top\big)_{ij}=(AB)_{ji}=\sum_k A_{jk}B_{ki}\)。</li>
+            <li>右边第 \((i,j)\) 元 \((B^\top A^\top)_{ij}=\sum_k (B^\top)_{ik}(A^\top)_{kj}=\sum_k B_{ki}A_{jk}\)。</li>
+            <li>两式求和项 \(A_{jk}B_{ki}\) 与 \(B_{ki}A_{jk}\) 是同一个标量乘积，逐项相等，故矩阵相等。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+    <div class="theorem">
+      <div class="th-head">② 逆的反序律　\((AB)^{-1}=B^{-1}A^{-1}\)（\(A,B\) 可逆）</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li>要证某矩阵是 \(AB\) 的逆，只需验证它乘 \(AB\) 得 \(I\)。试 \(B^{-1}A^{-1}\)。</li>
+            <li>右乘：\((AB)(B^{-1}A^{-1})=A(BB^{-1})A^{-1}=A I A^{-1}=AA^{-1}=I\)。括号里先抵消 \(BB^{-1}\)。</li>
+            <li>左乘同理：\((B^{-1}A^{-1})(AB)=B^{-1}(A^{-1}A)B=B^{-1}B=I\)。由逆的唯一性，\((AB)^{-1}=B^{-1}A^{-1}\)。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p class="hint"><b>为什么顺序要反？</b>"穿脱衣服"模型：先穿内衣（\(B\)）再穿外套（\(A\)）；脱的时候必须<strong>先脱外套再脱内衣</strong>，即先 \(A^{-1}\) 后 \(B^{-1}\)。撤销复合操作，顺序天然反转。</p>
+      </div>
+    </div>
+    <div class="theorem">
+      <div class="th-head">③ 转置与逆可交换　\((A^\top)^{-1}=(A^{-1})^\top\)</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li>从 \(AA^{-1}=I\) 出发，两边转置。</li>
+            <li>用恒等式①：\((AA^{-1})^\top=(A^{-1})^\top A^\top\)，而右边 \(I^\top=I\)。</li>
+            <li>于是 \((A^{-1})^\top A^\top=I\)，这正说明 \(A^\top\) 的逆是 \((A^{-1})^\top\)。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <div class="case">
+        <div class="case-h">① 最小二乘 / 回归：转置撑起整个正规方程</div>
+        <div class="flow">超定数据 Ax=b（无解）→ 正规方程 AᵀA x̂ = Aᵀb → 拟合解</div>
+        <p>测量点比未知数多时，\(Ax=b\) 通常无精确解。最优拟合（最小二乘）由正规方程 \(A^\top A\,\hat x=A^\top b\) 给出——这里 \(A^\top A\) 是对称半正定方阵，转置是它的核心构件。从直线拟合、相机标定到机器学习的线性回归，背后都是这一个方程。第 6 章会从"投影"角度把它讲透。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② 逆 = 撤销变换：图形拾取与逆运动学</div>
+        <div class="flow">屏幕点击坐标 → 乘逆变换矩阵 → 反推三维世界中点了哪个物体</div>
+        <p>3D 软件里你点击屏幕一个像素，系统要反推这条射线在世界里碰到哪个物体，用的就是视图/投影矩阵的逆。机器人逆运动学同理：已知手爪目标位姿，反解各关节角度。"正向变换"好算，"反向还原"才是难点与价值所在，而它依赖逆的存在性（\(\det\ne0\)）。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 工程红线：能不显式求逆，就不求逆</div>
+        <div class="flow">解 Ax=b：✗ 算 A⁻¹ 再乘 b　✓ 直接做 LU/QR 分解回代</div>
+        <p>理论上 \(x=A^{-1}b\)，但实际工程<strong>几乎从不显式计算 \(A^{-1}\)</strong>：它代价更高（约 \(2n^3\) vs 解一次方程的 \(\tfrac23 n^3\)）、数值更不稳。正确做法是对 \(A\) 做一次 LU 或 QR 分解再回代。逆的主要价值在<strong>理论推导</strong>（写公式、证定理），不在数值实现。这条原则会在第 3、7 章反复出现。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-head"><span class="dot"></span>交互实验 · 逆变换"撤销"原变换</div>
+    <div class="lab-body">
+      <canvas id="t2Cv" class="plane" width="1000" height="800"></canvas>
+      <div class="lab-side">
+        <p class="hint">设定 \(A\)，先点"应用 A"看它把单位方格变成什么；再点"应用 A⁻¹"看逆是否把图形精确搬回原位。</p>
+        <div class="matgrid" style="grid-template-columns:repeat(2,56px)">
+          <input id="t2a" value="2"><input id="t2b" value="1"><input id="t2c" value="1"><input id="t2d" value="2">
+        </div>
+        <div class="readout" id="t2Out"></div>
+        <div class="ctrl">
+          <button class="btn primary" id="t2apply">应用 A</button>
+          <button class="btn" id="t2inv">应用 A⁻¹（撤销）</button>
+          <button class="btn" id="t2reset">重置</button>
+        </div>
+        <p class="hint">把 \(A\) 改成奇异（比如两行成比例，det=0）：方格被压成一条线，信息丢失、无法还原——这就是逆不存在的几何含义。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>2×2 求逆与可逆判定<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>求 \(A=\begin{pmatrix}2&amp;1\\1&amp;2\end{pmatrix}\) 的逆。</p>
+          <div class="think">思考过程</div>
+          <p>先算行列式判可逆：\(\det A=2\cdot2-1\cdot1=3\ne0\)，可逆。套 2×2 公式"主对角交换、副对角变号，再除以行列式"：\(A^{-1}=\dfrac1{\det A}\begin{pmatrix}d&amp;-b\\-c&amp;a\end{pmatrix}=\dfrac13\begin{pmatrix}2&amp;-1\\-1&amp;2\end{pmatrix}\)。验证 \(AA^{-1}=I\) ✓。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>2×2 公式里是<strong>主对角元互换</strong>（\(a\leftrightarrow d\)）、<strong>副对角元变号</strong>（\(b,c\) 取负），别记成"全部变号"或"只换不变号"。还有人忘了最后除以 \(\det\)，得到的矩阵乘 \(A\) 是 \(3I\) 而不是 \(I\)。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>Gauss–Jordan 求逆<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>用 \([A\,|\,I]\to[I\,|\,A^{-1}]\) 求 \(A=\begin{pmatrix}1&amp;0&amp;2\\0&amp;1&amp;0\\0&amp;0&amp;1\end{pmatrix}\) 的逆。</p>
+          <div class="think">思考过程</div>
+          <p>这个矩阵几乎是单位阵，只在第 1 行第 3 列多了个 2（一次"剪切"）。把它化成 \(I\) 只需一步：\(R_1\to R_1-2R_3\)。同样的操作作用到右侧的 \(I\) 上，单位阵的 \((1,3)\) 位置就变成 \(-2\)：</p>
+          \[A^{-1}=\begin{pmatrix}1&amp;0&amp;-2\\0&amp;1&amp;0\\0&amp;0&amp;1\end{pmatrix}.\]
+          <p>几何上完全合理：原变换把 \(z\) 方向"渗"了 \(+2\) 进 \(x\)，逆变换就渗 \(-2\) 回去，正好抵消。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>Gauss–Jordan 求逆时，<strong>左右两块必须做完全相同的行变换</strong>，且只能用行变换（不能用列变换！）。常见错误是只在左块消元、忘了同步右块，或中途偷用了一次列操作——任一处都会让结果作废。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>对称矩阵的逆仍对称（恒等式应用）<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>已知 \(A\) 可逆且对称（\(A^\top=A\)）。证明 \(A^{-1}\) 也对称。</p>
+          <div class="think">思考过程</div>
+          <p>目标是证 \((A^{-1})^\top=A^{-1}\)。链式地用两条已知：\((A^{-1})^\top\overset{\text{恒等式③}}{=}(A^\top)^{-1}\overset{A^\top=A}{=}A^{-1}\)。两步分别用了"转置与逆可交换"和"\(A\) 对称"，结论得证。</p>
+          <p><strong>为什么值得记：</strong>协方差矩阵 \(\Sigma\) 对称正定，它的逆（精度矩阵 / information matrix）在卡尔曼滤波、高斯图模型里频繁出现，正因为这条性质，它的逆也对称，算法可以只存上三角、省一半内存。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>不要试图用具体元素硬算来"证明"一般结论——那只能验证个例。这类结构性命题，要靠转置/逆的恒等式做符号推导。链条中每一步都要标明用了哪条已知，逻辑才严密。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>\(A,B\) 都是 \(n\) 阶可逆矩阵，则 \((AB)^{-1}\) 等于？</p>
+    <div class="opt">A. \(A^{-1}B^{-1}\)　　B. \(B^{-1}A^{-1}\)　　C. \((BA)^{-1}\)　　D. \(A^{-1}B\)</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>B。</b>逆的反序律：撤销"先 B 后 A"要"先撤 A 后撤 B"。A 顺序没反，是最典型的错误项（只有当 \(AB=BA\) 时才偶然成立，一般不成立）；C 一般 \(AB\ne BA\) 故不等；D 量纲都不对。记忆锚点还是"穿脱衣服"。</div>
+    </details>
+  </div>
+</section>
+
+<!-- 2.4 分块矩阵 -->
+<section class="topic" id="s24">
+  <h2 class="kp"><span class="id">2.4</span> 分块矩阵 <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">当矩阵大到一台机器装不下、或本身有清晰的"模块结构"时，我们把它切成子块，<strong>像操作普通元素一样操作这些块</strong>。分块不是记号游戏：它是并行计算、稀疏求解、概率推断的统一语言，也是看穿"二部图邻接矩阵"结构的钥匙。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>定义</div>
+    <div class="def">
+      <p>用横竖线把矩阵划成若干<span class="name">子块</span>，每块本身是矩阵。只要分块在乘法中"维数对齐"，就能把块当成元素来运算：</p>
+      \[\begin{pmatrix}A&amp;B\\C&amp;D\end{pmatrix}\begin{pmatrix}E&amp;F\\G&amp;H\end{pmatrix}=\begin{pmatrix}AE+BG&amp;AF+BH\\CE+DG&amp;CF+DH\end{pmatrix}.\]
+      <p>对齐条件：<strong>左矩阵各块的列分法，必须等于右矩阵各块的行分法</strong>，这样 \(AE,BG\) 这些子块乘积才有定义。</p>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>三个结论：块乘法为何成立 · 块对角求逆 · Schur 补</div>
+    <div class="theorem">
+      <div class="th-head">① 块乘法的合法性</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li>看全局元素 \((MN)_{ij}=\sum_k M_{ik}N_{kj}\)，求和指标 \(k\) 跑遍所有中间列。</li>
+            <li>按右矩阵的<strong>行分块</strong>把指标 \(k\) 切成几段，每段对应一个块的范围。</li>
+            <li>"有限和可以任意分组"（加法结合律），于是 \(\sum_k\) 拆成"先块内求和、再块间求和"。块内那一段之和，恰是某两个子块乘积的一个元素。</li>
+            <li>把各段拼回去，正好是块矩阵乘法公式右边对应位置的元素。本质就是<strong>结合律</strong>，没有任何新假设。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+    <div class="theorem">
+      <div class="th-head">② 块对角矩阵的逆</div>
+      <div class="th-body">
+        <p>若 \(M=\begin{pmatrix}A&amp;0\\0&amp;D\end{pmatrix}\) 且 \(A,D\) 可逆，则 \(M^{-1}=\begin{pmatrix}A^{-1}&amp;0\\0&amp;D^{-1}\end{pmatrix}\)。</p>
+        <div class="proof"><p>直接按块乘验证：\(\begin{pmatrix}A&amp;0\\0&amp;D\end{pmatrix}\begin{pmatrix}A^{-1}&amp;0\\0&amp;D^{-1}\end{pmatrix}=\begin{pmatrix}AA^{-1}&amp;0\\0&amp;DD^{-1}\end{pmatrix}=\begin{pmatrix}I&amp;0\\0&amp;I\end{pmatrix}=I\)。各块互不干扰，所以"分而治之"成立。<span class="qed">∎</span></p></div>
+      </div>
+    </div>
+    <div class="theorem">
+      <div class="th-head">③ Schur 补与块三角分解</div>
+      <div class="th-body">
+        <p>当 \(A\) 可逆，有恒等分解（可逐块乘开验证）</p>
+        \[\begin{pmatrix}A&amp;B\\C&amp;D\end{pmatrix}=\begin{pmatrix}I&amp;0\\CA^{-1}&amp;I\end{pmatrix}\begin{pmatrix}A&amp;0\\0&amp;S\end{pmatrix}\begin{pmatrix}I&amp;A^{-1}B\\0&amp;I\end{pmatrix},\qquad S=D-CA^{-1}B.\]
+        <p>这里 \(S\) 称为 \(A\) 的 <span class="name">Schur 补</span>。它的意义是"消去左上块 \(A\) 所代表的自由度后，右下角剩下的有效矩阵"。两边取行列式（块三角阵的行列式 = 对角块行列式之积）立得一个漂亮公式：</p>
+        \[\det M=\det A\cdot\det S.\]
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <div class="case">
+        <div class="case-h">① 有限元 / 电路：静态凝聚 = 用 Schur 补先消内部自由度</div>
+        <div class="flow">大刚度矩阵分块（内部 / 边界）→ Schur 补 S → 只在边界上求解</div>
+        <p>一个结构有上百万内部节点、几千边界节点。把刚度矩阵按"内部 / 边界"分块，用 Schur 补 \(S=D-CA^{-1}B\) 把内部自由度先消掉（静态凝聚），就只剩边界上的小系统要解——子结构、超单元技术都靠这一招把巨型问题切小。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② 并行计算：把巨阵切块分发到多卡</div>
+        <div class="flow">超大矩阵 → 切成子块 → 各 GPU 算一块的乘加 → 汇总</div>
+        <p>训练大模型时，权重矩阵大到单张显卡放不下。分块乘法允许把矩阵切成子块、分发到多张卡并行计算各自的 \(AE+BG\) 这类块乘加，再汇总。Cannon、SUMMA 等经典并行矩阵乘算法，数学内核就是本节的块乘公式。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 图论接口：二部图邻接矩阵的块反对角结构</div>
+        <div class="flow">二部图 (X∪Y) → 邻接矩阵 [[0,B],[Bᵀ,0]] → 谱与 B 的奇异值挂钩</div>
+        <p>二部图（如"用户–商品""单词–文档"）的顶点分成两组，组内无边、只在组间有边。它的邻接矩阵天然呈块反对角形 \(\begin{pmatrix}\mathbf 0&amp;B\\B^\top&amp;\mathbf 0\end{pmatrix}\)。这个结构直接告诉我们：它的特征值关于 0 对称，且非零特征值正好是 \(B\) 的奇异值——一句话把"图的谱"接到了第 7 章的 SVD 上。看不出这层结构，就发现不了这个深刻联系。</p>
+      </div>
+    </div>
+    <div class="graph-note">
+      <div class="gh">🔗 图论接口 · 用分块"看穿"社团结构</div>
+      <p>更一般地，如果把图的拉普拉斯矩阵按"社区"分块，块内稠密、块间稀疏的结构会直接显形在矩阵的"近似块对角"形态上。谱聚类（第 8 章）正是利用这种块结构，用特征向量把节点切成社团。分块矩阵是连接"图的拓扑"与"矩阵的代数"的视觉桥梁。</p>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>块上三角的幂<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>设 \(A=\begin{pmatrix}I_2&amp;B\\0&amp;I_2\end{pmatrix}\)，其中 \(B=I_2\)。求 \(A^2\) 与 \(A^k\)。</p>
+          <div class="think">思考过程</div>
+          <p>按块乘：\(A^2=\begin{pmatrix}I&amp;B\\0&amp;I\end{pmatrix}\begin{pmatrix}I&amp;B\\0&amp;I\end{pmatrix}=\begin{pmatrix}I\cdot I+B\cdot 0&amp;\ I\cdot B+B\cdot I\\0&amp;\ I\end{pmatrix}=\begin{pmatrix}I&amp;2B\\0&amp;I\end{pmatrix}\)。规律清楚后归纳：\(A^k=\begin{pmatrix}I&amp;kB\\0&amp;I\end{pmatrix}\)。块上三角的幂，只让右上块线性累加。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>计算右上块时是 \(I\cdot B+B\cdot I=2B\)，不少人写成 \(B^2\)——记住块乘是"行块 × 列块"再相加，不是把块当数随便平方。维数也要对齐：这里每块都是 \(2\times2\)，乘起来仍是 \(2\times2\)。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>块三角行列式<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>求 \(M=\begin{pmatrix}2&amp;0&amp;1&amp;3\\0&amp;2&amp;2&amp;1\\0&amp;0&amp;5&amp;0\\0&amp;0&amp;0&amp;4\end{pmatrix}\) 的行列式。</p>
+          <div class="think">思考过程</div>
+          <p>左下角是 \(2\times2\) 零块，整体是块上三角 \(M=\begin{pmatrix}A&amp;B\\0&amp;D\end{pmatrix}\)，其中 \(A=2I_2,\ D=\begin{pmatrix}5&amp;0\\0&amp;4\end{pmatrix}\)。用结论③的特例：块三角的行列式 = 对角块行列式之积，\(\det M=\det A\cdot\det D=(2\cdot2)\cdot(5\cdot4)=4\cdot20=80\)。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>"块三角行列式 = 对角块之积"<strong>只对块三角（一个角是零块）成立</strong>。对一般的 \(\begin{pmatrix}A&amp;B\\C&amp;D\end{pmatrix}\)，\(\det\ne\det A\det D-\det B\det C\)！正确公式要用 Schur 补 \(\det M=\det A\det(D-CA^{-1}B)\)。把 2×2 数行列式的公式生搬到块上，是高频错误。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>用 Schur 补判正定<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>对称矩阵 \(M=\begin{pmatrix}A&amp;B\\B^\top&amp;D\end{pmatrix}\)，已知 \(A\succ0\)。证明 \(M\succ0\iff S=D-B^\top A^{-1}B\succ0\)。</p>
+          <div class="think">思考过程</div>
+          <p>用结论③的对称版分解 \(M=L\begin{pmatrix}A&amp;0\\0&amp;S\end{pmatrix}L^\top\)，其中 \(L=\begin{pmatrix}I&amp;0\\B^\top A^{-1}&amp;I\end{pmatrix}\) 可逆。这是一个<strong>合同变换</strong>（形如 \(L X L^\top\)），而合同变换保持正定性。于是 \(M\succ0\) 等价于中间的块对角阵 \(\operatorname{diag}(A,S)\succ0\)，又等价于 \(A\succ0\) 且 \(S\succ0\)。已知 \(A\succ0\)，所以结论归结为 \(S\succ0\)，得证。</p>
+          <p><strong>工程价值：</strong>半正定规划（SDP）、协方差矩阵建模里，常需判断一个大矩阵是否正定。Schur 补把它拆成"小块 \(A\) 正定 + 补 \(S\) 正定"两步逐层验证，是标准工具。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>合同变换 \(LXL^\top\)（保正定）与相似变换 \(LXL^{-1}\)（保特征值）是两回事，别混用。这里能用合同是因为 \(M\) 对称、要保的是正定性；若要保特征值就得用相似。看清"要保的是什么性质"再选变换。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>对一般分块矩阵 \(M=\begin{pmatrix}A&amp;B\\C&amp;D\end{pmatrix}\)（各块同阶、\(A\) 可逆），\(\det M\) 等于？</p>
+    <div class="opt">A. \(\det A\det D-\det B\det C\)　　B. \(\det A\det D\)　　C. \(\det A\,\det(D-CA^{-1}B)\)　　D. \(\det(AD-BC)\)</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>C。</b>用块三角分解得 \(\det M=\det A\cdot\det S\)，\(S=D-CA^{-1}B\) 是 Schur 补。A 是把 2×2 数公式错误地搬到块上（块一般不可交换，此式无效）；B 仅当 \(C\) 或 \(B\) 为零块（块三角）才对；D 的 \(AD-BC\) 中各块顺序、可交换性都不对。这是分块运算最容易掉的坑。</div>
+    </details>
+  </div>
+</section>
+
+<section class="summary-box" id="summary">
+  <h3>本章小结</h3>
+  <ol>
+    <li>矩阵是<strong>作用在向量上的线性变换</strong>；乘法 = 变换复合（先右后左），一般不可交换。\((A^k)_{ij}\) = 图上长度 \(k\) 的途径数。</li>
+    <li><strong>特殊矩阵</strong>对应典型几何动作：对角=缩放、对称=纯拉伸、正交=旋转/反射（保长、\(Q^{-1}=Q^\top\)）、置换=重排。对称性是谱方法的地基。</li>
+    <li><strong>转置与逆</strong>三恒等式：\((AB)^\top=B^\top A^\top\)、\((AB)^{-1}=B^{-1}A^{-1}\)（反序）、\((A^\top)^{-1}=(A^{-1})^\top\)。工程上能分解就不显式求逆。</li>
+    <li><strong>分块矩阵</strong>把大问题"分而治之"：块乘（结合律）、块对角求逆、<strong>Schur 补</strong> \(S=D-CA^{-1}B\) 与 \(\det M=\det A\det S\)。</li>
+    <li>图论接口：二部图邻接矩阵的<strong>块反对角结构</strong>把图谱接到 SVD；社区结构显形为近似块对角。</li>
+  </ol>
+</section>
+
+<div class="chap-nav">
+  <a class="prev" href="chapter1.html"><span class="dir">◂ 上一章</span><div class="t">第一章 · 向量与向量空间</div></a>
+  <a class="next" href="chapter3.html"><span class="dir">下一章 ▸</span><div class="t">第三章 · 线性方程组</div></a>
+</div>
+
+</main>
+</div>
+<div class="chop"><img src="assets/built-by-jamespan.png" alt="Built by JamesPAN · Conçu par JamesPAN"></div>
+</div>
+</body>
+</html>

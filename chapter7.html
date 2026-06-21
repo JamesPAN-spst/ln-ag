@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第七章 谱定理与矩阵分解 · 线性代数详解</title>
+<link rel="stylesheet" href="assets/style.css">
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)'],['$','$']],displayMath:[['\\[','\\]'],['$$','$$']]},svg:{fontCache:'global'}};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" async></script>
+<script src="assets/lab.js" defer></script>
+</head>
+<body>
+<div class="paper-sheet">
+<div id="progress"></div>
+
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" type="button" aria-label="目录" aria-controls="aside" aria-expanded="false">☰</button>
+  <a class="home" href="index.html">◂ 总目录</a>
+  <span class="here">第七章 · 谱定理与矩阵分解</span>
+  <span class="spacer"></span>
+  <a class="chip" href="chapter6.html">◂ 上一章</a>
+  <a class="chip" href="chapter8.html">下一章 ▸</a>
+</header>
+
+<div class="layout">
+<aside id="aside" aria-label="本章目录">
+  <div class="toc-title">本章知识点</div>
+  <nav id="nav">
+    <a href="#s71" class="detail">7.1 谱定理</a>
+    <a href="#s72" class="detail">7.2 正定矩阵</a>
+    <a href="#s73" class="detail">7.3 奇异值分解 SVD</a>
+    <a href="#s74" class="detail">7.4 QR 分解</a>
+    <a href="#summary">本章小结</a>
+  </nav>
+</aside>
+
+<main>
+<header class="hero">
+  <canvas id="heroCanvas"></canvas>
+  <div class="inner">
+    <div class="kicker">第七章</div>
+    <h1><em>谱定理</em>与<em>矩阵分解</em></h1>
+    <div class="question">
+      <div class="q-label">本章要回答的问题</div>
+      <p>第五章里"能否对角化"还得看运气（缺陷矩阵就不行）。但有一类矩阵——<strong>对称矩阵</strong>——永远能完美对角化，而且用的是正交基。这份"确定性的美好"能带来什么？又能否推广到<strong>任意</strong>矩阵（哪怕不是方阵）？答案就是谱定理与奇异值分解，它们是 PCA、图像压缩、推荐系统、谱聚类的共同引擎。</p>
+    </div>
+    <p class="lead">本章把第 5、6 两章拧成一股绳：用对称性（第 6 章的内积/正交）保证特征向量正交（第 5 章的对角化），得到谱定理；再把这份美好推广到长方形矩阵，得到无所不能的 SVD。每一个分解都是"把一个复杂矩阵拆成几块各司其职的简单矩阵"，从而看清它的几何、压缩它的信息、稳定地求它的解。</p>
+    <div class="roadmap">
+      <span class="step"><b>谱定理</b>：对称 ⟹ 正交对角化</span><span class="arr">→</span>
+      <span class="step"><b>正定</b>：谱全正的好矩阵</span><span class="arr">→</span>
+      <span class="step"><b>SVD / QR</b>：推广到任意矩阵</span>
+    </div>
+  </div>
+</header>
+
+<!-- 7.1 -->
+<section class="topic" id="s71">
+  <h2 class="kp"><span class="id">7.1</span> 谱定理（实对称矩阵的正交对角化） <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">谱定理是线性代数里最优美的结果之一：<strong>每个实对称矩阵都能写成 \(A=Q\Lambda Q^\top\)，其中 \(Q\) 正交、\(\Lambda\) 对角且元素全为实数。</strong>翻译成几何语言——对称矩阵的作用，就是"沿着一组互相垂直的主轴，各自做纯拉伸"，没有任何扭曲。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>定理陈述</div>
+    <div class="def">
+      <p><span class="name">谱定理</span>：设 \(A\) 是 \(n\) 阶实对称矩阵（\(A^\top=A\)），则</p>
+      <p>① \(A\) 的特征值<strong>全是实数</strong>；② 不同特征值的特征向量<strong>相互正交</strong>，且总能选出一组<strong>标准正交</strong>的特征向量基；③ 于是 \(A=Q\Lambda Q^\top\)，\(Q=[q_1\cdots q_n]\) 正交（\(Q^\top Q=I\)），\(\Lambda=\operatorname{diag}(\lambda_1,\dots,\lambda_n)\)。</p>
+      <p>等价写法（谱分解）：\(A=\sum_i\lambda_i\,q_iq_i^\top\)——把 \(A\) 拆成沿各主轴 \(q_i\) 的"秩 1 投影"按特征值加权之和。</p>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>两块基石：特征值为实 · 特征向量正交</div>
+    <div class="theorem">
+      <div class="th-head">① 实对称矩阵的特征值都是实数</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li><b>允许 \(\lambda,v\) 暂时是复的</b>，设 \(Av=\lambda v\)，\(v\ne\mathbf 0\)。用共轭转置 \(v^\*\)（\(v^\*=\bar v^\top\)）左乘：\(v^\*Av=\lambda\,v^\*v\)。</li>
+            <li><b>证 \(v^\*Av\) 是实数</b>：它的共轭转置 \((v^\*Av)^\*=v^\*A^\*v\)。因 \(A\) 实对称，\(A^\*=\bar A^\top=A^\top=A\)，故 \((v^\*Av)^\*=v^\*Av\)——一个等于自身共轭的数必为实数。</li>
+            <li><b>分母也是正实数</b>：\(v^\*v=\sum|v_i|^2&gt;0\)，实且正。</li>
+            <li><b>得 \(\lambda\) 实</b>：\(\lambda=\dfrac{v^\*Av}{v^\*v}=\dfrac{\text{实}}{\text{正实}}\)，是实数。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+    <div class="theorem">
+      <div class="th-head">② 不同特征值的特征向量正交</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li><b>设两组特征对</b> \(Av_1=\lambda_1v_1,\ Av_2=\lambda_2v_2\)，\(\lambda_1\ne\lambda_2\)。</li>
+            <li><b>把 \(A\) "挪到另一边"（用对称性）</b>：\(\lambda_1\langle v_1,v_2\rangle=\langle Av_1,v_2\rangle=\langle v_1,A^\top v_2\rangle=\langle v_1,Av_2\rangle=\lambda_2\langle v_1,v_2\rangle\)。关键一步 \(A^\top=A\)。</li>
+            <li><b>移项</b>：\((\lambda_1-\lambda_2)\langle v_1,v_2\rangle=0\)。</li>
+            <li><b>特征值相异收尾</b>：\(\lambda_1-\lambda_2\ne0\)，故 \(\langle v_1,v_2\rangle=0\)，正交。（重特征值的情形可在其特征空间内部用 Gram–Schmidt 取正交基，故总能得到标准正交特征基。）<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p class="hint"><b>对称性是全部魔法的来源：</b>第②步那个"把 \(A\) 从左项挪到右项"只有 \(A^\top=A\) 才允许。失去对称性，特征值可能复、特征向量可能不正交甚至不够用——谱定理的一切美好都系于"对称"二字。这也解释了为何工程里要费力把问题化成对称形式。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <div class="case">
+        <div class="case-h">① PCA：协方差矩阵的谱分解就是主成分</div>
+        <div class="flow">数据 → 协方差矩阵 C（对称）→ 谱定理 C=QΛQᵀ → 特征向量 = 主成分方向</div>
+        <p>主成分分析把数据的协方差矩阵 \(C\)（天然对称）做谱分解：特征向量 \(q_i\) 给出<strong>相互正交的主轴方向</strong>，特征值 \(\lambda_i\) 给出每个方向上的方差大小。保留 \(\lambda\) 最大的几个方向就完成降维。谱定理保证主轴正交、方差为正实数——PCA 能成立，全靠协方差矩阵对称这一事实。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② 二次型与主轴：把椭圆"摆正"</div>
+        <div class="flow">二次型 xᵀAx → 换到特征基 → Σλᵢyᵢ² 无交叉项 → 主轴对齐坐标轴</div>
+        <p>二次型 \(x^\top Ax\)（\(A\) 对称）描述椭圆、椭球、能量面。谱定理给出一组正交主轴，换到这套坐标后二次型变成纯平方和 \(\sum\lambda_i y_i^2\)，交叉项全消——椭圆被"摆正"。结构力学里的主应力方向、转动惯量的主轴，都是某个对称矩阵的特征向量。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 图论直通车：拉普拉斯矩阵对称 ⟹ 实谱 + 正交特征向量</div>
+        <div class="flow">图 → 拉普拉斯 L（对称半正定）→ 谱定理 → 实特征值 + 正交特征向量 → 谱聚类</div>
+        <p>图的拉普拉斯矩阵 \(L=D-A\) 对称半正定，谱定理立刻保证它有<strong>实特征值和正交特征向量</strong>。最小特征值 0 对应连通性，第二小（Fiedler 值）对应"最易切开"的方向——谱聚类、图分割、网络社区发现全建立在这组正交特征向量上。第 8 章会把这条线走完。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-head"><span class="dot"></span>交互实验 · 对称矩阵：特征向量必正交，主轴对齐椭圆</div>
+    <div class="lab-body">
+      <canvas id="specCv" class="plane" width="1000" height="800"></canvas>
+      <div class="lab-side">
+        <p class="hint">调节对称矩阵 \(S=\left(\begin{smallmatrix}a&amp;b\\b&amp;d\end{smallmatrix}\right)\)（只有三个独立元）。蓝/绿虚线是它的两个特征向量——无论怎么调，它们<strong>始终垂直</strong>；它们正是 \(S\) 把单位圆变成的椭圆的两条主轴方向，箭头长度 = \(\lambda_i\)。</p>
+        <div class="matgrid" style="grid-template-columns:repeat(3,56px)">
+          <input id="spa" value="2"><input id="spb" value="1"><input id="spd" value="2">
+        </div>
+        <div class="readout" id="specOut"></div>
+        <div class="ctrl">
+          <button class="btn" data-sp="p1">a=2,b=1,d=2</button>
+          <button class="btn" data-sp="p2">对角</button>
+          <button class="btn" data-sp="p3">a=1,b=1.5,d=1</button>
+        </div>
+        <p class="hint">对比第 5 章的"剪切"实验（非对称，特征向量不垂直甚至复数）：这里只要保持 \(S\) 对称，两条特征方向就锁死成直角。这就是谱定理在屏幕上的样子。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>正交对角化一个对称矩阵<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>对 \(A=\begin{pmatrix}2&amp;1\\1&amp;2\end{pmatrix}\) 求正交矩阵 \(Q\) 与对角 \(\Lambda\) 使 \(A=Q\Lambda Q^\top\)。</p>
+          <div class="think">思考过程</div>
+          <p>特征对（第 5 章）：\((3,(1,1)^\top),(1,(1,-1)^\top)\)。两特征向量已正交（对称矩阵的福利），只需<strong>单位化</strong>：\(q_1=\tfrac1{\sqrt2}(1,1),\ q_2=\tfrac1{\sqrt2}(1,-1)\)。于是 \(Q=\tfrac1{\sqrt2}\left(\begin{smallmatrix}1&amp;1\\1&amp;-1\end{smallmatrix}\right),\ \Lambda=\left(\begin{smallmatrix}3&amp;0\\0&amp;1\end{smallmatrix}\right)\)，且 \(A=Q\Lambda Q^\top\)（注意是 \(Q^\top\) 不是 \(Q^{-1}\)，因为 \(Q\) 正交二者相等）。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>谱分解里末尾用 \(Q^\top\)（成立的前提是 \(Q\) 正交，故 \(Q^{-1}=Q^\top\)）。<strong>必须单位化</strong>特征向量，否则 \(Q\) 不正交、\(A=Q\Lambda Q^\top\) 就不成立。普通对角化只要无关、不必正交；正交对角化要求标准正交，这是关键区别。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>重特征值时在特征空间内取正交基<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>说明对称矩阵即便有重特征值也能正交对角化，以 \(A=\begin{pmatrix}2&amp;0&amp;0\\0&amp;3&amp;0\\0&amp;0&amp;3\end{pmatrix}\) 为例。</p>
+          <div class="think">思考过程</div>
+          <p>\(\lambda=2\)（特征向量 \(e_1\)）与 \(\lambda=3\)（特征空间 = \(\operatorname{span}\{e_2,e_3\}\)，二维）。\(\lambda=3\) 是重根，但它的特征空间二维，可在其中任取一组正交基（\(e_2,e_3\) 已正交）。合起来 \(\{e_1,e_2,e_3\}\) 标准正交，故可正交对角化。即便像 \(\left(\begin{smallmatrix}3&amp;0\\0&amp;3\end{smallmatrix}\right)=3I\) 那种重根，对称性也保证几何重数补满。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>对一般矩阵，重根可能导致几何重数不足、不可对角化（第 5 章）；但<strong>对称矩阵不会有这个问题</strong>——谱定理保证几何重数总等于代数重数。不过重特征空间里的正交基不唯一（可任意旋转），需要自己用 Gram–Schmidt 取一组。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>用谱分解算对称矩阵的函数<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>用 \(A=Q\Lambda Q^\top\)（例 1）求 \(A\) 的"平方根" \(A^{1/2}\)（满足 \((A^{1/2})^2=A\)）。</p>
+          <div class="think">思考过程</div>
+          <p>对称矩阵的函数 \(f(A)=Qf(\Lambda)Q^\top\)，对角元各自取 \(f\)。取 \(f=\sqrt{\cdot}\)：\(A^{1/2}=Q\operatorname{diag}(\sqrt3,1)Q^\top\)。因为特征值 \(3,1\) 都为正，平方根存在且为实对称矩阵。验证：\((Q\Lambda^{1/2}Q^\top)^2=Q\Lambda^{1/2}(Q^\top Q)\Lambda^{1/2}Q^\top=Q\Lambda Q^\top=A\) ✓。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>矩阵函数是对<strong>特征值</strong>取 \(f\)、不是对矩阵元素逐个取！\(A^{1/2}\) 绝不是"把 \(A\) 每个元素开方"。另外要特征值在 \(f\) 的定义域内（这里取平方根需 \(\lambda\ge0\)，正好对应下一节的正定/半正定）。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>关于实对称矩阵 \(A\)，下列哪个说法<strong>不一定</strong>成立？</p>
+    <div class="opt">A. 特征值都是实数　　B. 不同特征值的特征向量正交　　C. 可正交对角化　　D. 所有特征值都为正</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>D。</b>对称只保证特征值为<strong>实数</strong>，不保证为正——负特征值、零特征值都可能（例如 \(\operatorname{diag}(1,-2)\) 对称但有负特征值）。"特征值都为正"是更强的条件，叫<strong>正定</strong>（下一节）。A、B、C 都是谱定理的直接内容。把"对称"误当"正定"是常见混淆。</div>
+    </details>
+  </div>
+</section>
+
+<!-- 7.2 -->
+<section class="topic" id="s72">
+  <h2 class="kp"><span class="id">7.2</span> 正定矩阵 <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">在对称矩阵里，有一类格外重要：无论你从哪个非零方向去"试探"，得到的二次型能量 \(x^\top Ax\) 都为正。这类<strong>正定矩阵</strong>对应"碗状向上"的能量面，是优化有唯一最小值、协方差合法、系统稳定的代数标志。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>定义与等价判据</div>
+    <div class="def">
+      <p>实对称矩阵 \(A\) 称<span class="name">正定</span>（记 \(A\succ0\)），若对一切非零 \(x\) 有 \(x^\top Ax&gt;0\)。下列条件<strong>彼此等价</strong>：</p>
+      <p>① \(x^\top Ax&gt;0\ (\forall x\ne0)\)；② 所有特征值 \(\lambda_i&gt;0\)；③ 所有顺序主子式 \(&gt;0\)（西尔维斯特判据）；④ 存在可逆 \(R\) 使 \(A=R^\top R\)（如 Cholesky 分解 \(A=LL^\top\)）。</p>
+      <p>把 ">" 换成 "≥" 即<strong>半正定</strong>（\(A\succeq0\)，允许特征值为 0）。</p>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>"正定 ⟺ 特征值全正"</div>
+    <div class="theorem">
+      <div class="th-head">定理　对称 \(A\)：\(x^\top Ax&gt;0\ (\forall x\ne0)\iff\) 所有 \(\lambda_i&gt;0\)</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li><b>用谱定理换坐标</b>：\(A=Q\Lambda Q^\top\)。令 \(y=Q^\top x\)（正交变换，\(x\ne0\iff y\ne0\)），则 \(x^\top Ax=x^\top Q\Lambda Q^\top x=y^\top\Lambda y=\sum_i\lambda_i y_i^2\)。</li>
+            <li><b>正向（特征值正 ⟹ 正定）</b>：若所有 \(\lambda_i&gt;0\)，则 \(\sum\lambda_i y_i^2&gt;0\) 对任意 \(y\ne0\) 成立（至少一个 \(y_i\ne0\)）。故 \(x^\top Ax&gt;0\)。</li>
+            <li><b>反向（正定 ⟹ 特征值正）</b>：取 \(x=q_k\)（第 \(k\) 个特征向量），则 \(x^\top Ax=q_k^\top\lambda_k q_k=\lambda_k\|q_k\|^2=\lambda_k\)。正定要求它 \(&gt;0\)，故每个 \(\lambda_k&gt;0\)。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p class="hint"><b>关键技巧：</b>谱定理把二次型 \(x^\top Ax\) 化成无交叉项的 \(\sum\lambda_iy_i^2\)，正定性立刻变成"系数全正"这个一眼可判的事。这是"换到特征基"威力的又一例证。半正定同理对应"\(\lambda_i\ge0\)"。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <div class="case">
+        <div class="case-h">① 优化：正定的 Hessian = 唯一极小值（碗状）</div>
+        <div class="flow">目标函数 → Hessian 矩阵 → 正定即严格凸 → 有唯一全局最小</div>
+        <p>无约束优化里，目标函数的二阶导数（Hessian）若处处正定，函数就是严格凸的"碗"，有唯一全局最小值，牛顿法、梯度下降都能稳稳收敛。正定性是判断"这个优化问题好不好解"的核心标志；半正定（碗底是一条平沟）则对应有最小值但不唯一。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② Cholesky 分解：解正定系统快一倍且稳</div>
+        <div class="flow">正定 A=LLᵀ → 两次三角回代 → 比一般 LU 省一半运算</div>
+        <p>正定对称系统 \(Ax=b\) 用 Cholesky 分解 \(A=LL^\top\)（\(L\) 下三角）求解，运算量约是一般 LU 的<strong>一半</strong>，且无需选主元、数值稳定。有限元的刚度矩阵、最小二乘的 \(A^\top A\)、卡尔曼滤波的协方差更新，都是正定系统，Cholesky 是它们的标准解法。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 协方差与核方法：正定是"合法性"的代数证书</div>
+        <div class="flow">协方差矩阵 / 核矩阵必半正定 → 否则模型无意义</div>
+        <p>任何合法的协方差矩阵必须半正定（方差不能为负）；机器学习里支持向量机、高斯过程用的核矩阵也必须半正定（Mercer 条件），否则对应不到一个真实的内积空间、优化问题失去意义。正定/半正定在这里是"这个矩阵能不能当协方差/核来用"的资格审查。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>用主子式判正定<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>判断 \(A=\begin{pmatrix}2&amp;1\\1&amp;2\end{pmatrix}\) 是否正定。</p>
+          <div class="think">思考过程</div>
+          <p>西尔维斯特判据：顺序主子式都要为正。一阶 \(=2&gt;0\)；二阶 \(=\det A=4-1=3&gt;0\)。两个都正 → <strong>正定</strong>。（也可由特征值 3、1 全正直接判定，互相印证。）</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>主子式判据用的是<strong>顺序（前主）主子式</strong>——从左上角开始的 \(1\times1,2\times2,\dots\)，不是任意子式。且该判据<strong>只对对称矩阵</strong>有效；非对称矩阵不能用它判正定。先确认对称再用。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>含参数的正定范围<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>求使 \(A=\begin{pmatrix}1&amp;a\\a&amp;1\end{pmatrix}\) 正定的 \(a\) 范围。</p>
+          <div class="think">思考过程</div>
+          <p>主子式：一阶 \(=1&gt;0\)（恒成立）；二阶 \(=\det A=1-a^2&gt;0\Rightarrow a^2&lt;1\Rightarrow -1&lt;a&lt;1\)。故 \(a\in(-1,1)\) 时正定。临界 \(a=\pm1\) 时 \(\det=0\)（半正定，有零特征值）；\(|a|&gt;1\) 时二阶主子式为负，不正定。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>别只检查一阶主子式就下结论——必须<strong>所有</strong>顺序主子式都为正。本题一阶恒正具有迷惑性，真正的约束来自二阶。半正定的边界（\(\det=0\)）也要单独说明。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>\(A^\top A\) 总是半正定<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>证明：对任意矩阵 \(A\)，\(A^\top A\) 半正定；且当 \(A\) 列满秩时正定。</p>
+          <div class="think">思考过程</div>
+          <p>对任意 \(x\)：\(x^\top(A^\top A)x=(Ax)^\top(Ax)=\|Ax\|^2\ge0\)，故半正定。等号 \(\|Ax\|^2=0\iff Ax=\mathbf 0\)。若 \(A\) 列满秩，零空间平凡，\(Ax=0\Rightarrow x=0\)，于是对一切 \(x\ne0\) 严格大于 0，正定。</p>
+          <p>这正是第 6 章正规方程 \(A^\top A\hat x=A^\top b\) 之所以好解的原因：\(A^\top A\) 正定 ⟹ 可逆、可用 Cholesky、解唯一。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>\(A^\top A\) 只<strong>保证半正定</strong>；要正定还需 \(A\) <strong>列满秩</strong>（无非零零空间）。若 \(A\) 的列线性相关，\(A^\top A\) 奇异、不正定，正规方程的解就不唯一——这对应最小二乘的退化情形，需正则化处理。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>对称矩阵 \(A\) 满足"所有特征值都 \(\ge0\) 且至少一个 \(=0\)"。则 \(A\) 是？</p>
+    <div class="opt">A. 正定　　B. 半正定但非正定　　C. 负定　　D. 不定</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>B。</b>特征值全 \(\ge0\) → 半正定；存在 \(\lambda=0\) → 在对应特征向量方向上 \(x^\top Ax=0\)，破坏"严格大于 0"，故非正定。A 要求全 \(&gt;0\)；C 要求全 \(&lt;0\)；D（不定）要求有正有负。半正定与正定的差别就在"能否取到 0"——临界但很重要。</div>
+    </details>
+  </div>
+</section>
+
+<!-- 7.3 -->
+<section class="topic" id="s73">
+  <h2 class="kp"><span class="id">7.3</span> 奇异值分解（SVD） <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">谱定理只服务于对称方阵。但工程里的矩阵大多是长方形的（\(m\times n\)，数据 ×特征）。SVD 把谱定理的美好推广到<strong>任意</strong>矩阵：任何矩阵都能写成"旋转 → 沿正交轴缩放 → 再旋转"。它被誉为"线性代数的基本定理"，是降维、压缩、推荐、去噪的万用引擎。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>定义</div>
+    <div class="def">
+      <p>任意 \(m\times n\) 实矩阵 \(A\) 都可分解为</p>
+      \[A=U\Sigma V^\top,\]
+      <p>其中 \(U\)（\(m\times m\)）、\(V\)（\(n\times n\)）都<strong>正交</strong>，\(\Sigma\)（\(m\times n\)）是"对角"的，对角元 \(\sigma_1\ge\sigma_2\ge\cdots\ge0\) 称<span class="name">奇异值</span>。\(V\) 的列是<strong>右奇异向量</strong>（输入端的正交基），\(U\) 的列是<strong>左奇异向量</strong>（输出端的正交基）。</p>
+      <p>几何：\(A\) 把一组正交方向 \(v_i\) 映到另一组正交方向 \(u_i\)，并沿途拉伸 \(\sigma_i\) 倍——单位球被映成半轴为 \(\sigma_i\) 的椭球。</p>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>SVD 从何而来 + 低秩最优逼近</div>
+    <div class="theorem">
+      <div class="th-head">① 构造：把 SVD 归结到对称矩阵 \(A^\top A\) 的谱分解</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li><b>看 \(A^\top A\)</b>：它是 \(n\times n\) 对称半正定矩阵（7.2 例 3），由谱定理有正交特征向量 \(v_1,\dots,v_n\) 与特征值 \(\lambda_i\ge0\)。</li>
+            <li><b>定义奇异值</b>：\(\sigma_i=\sqrt{\lambda_i}\ge0\)（按降序排）。这就是 \(\Sigma\) 的对角元，\(v_i\) 即右奇异向量。</li>
+            <li><b>定义左奇异向量</b>：对 \(\sigma_i&gt;0\)，令 \(u_i=Av_i/\sigma_i\)。验证它们标准正交：\(\langle u_i,u_j\rangle=\dfrac{v_i^\top A^\top Av_j}{\sigma_i\sigma_j}=\dfrac{\lambda_j\,v_i^\top v_j}{\sigma_i\sigma_j}=\delta_{ij}\)（用了 \(A^\top Av_j=\lambda_jv_j\) 与 \(v_i\) 正交）。</li>
+            <li><b>拼回去</b>：由 \(Av_i=\sigma_iu_i\) 对所有 \(i\) 成立，写成矩阵 \(AV=U\Sigma\)，右乘 \(V^\top\)（\(V\) 正交）得 \(A=U\Sigma V^\top\)。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p>所以 SVD 本质是"对 \(A^\top A\)（或 \(AA^\top\)）用谱定理"——又一次，对称矩阵是幕后英雄。</p>
+      </div>
+    </div>
+    <div class="theorem">
+      <div class="th-head">② Eckart–Young 定理：截断 SVD 是最佳低秩逼近</div>
+      <div class="th-body">
+        <p>把 SVD 写成秩 1 之和 \(A=\sum_{i}\sigma_iu_iv_i^\top\)，只保留最大的 \(k\) 个：\(A_k=\sum_{i=1}^k\sigma_iu_iv_i^\top\)。<strong>定理</strong>：在所有秩 \(\le k\) 的矩阵中，\(A_k\) 离 \(A\) 最近（无论用谱范数还是 Frobenius 范数），误差恰为被丢弃的奇异值。</p>
+        <p class="hint">这条定理是数据压缩的理论基石：奇异值衰减得越快，越少的项就能逼近得越好。图像、矩阵数据往往只有前几十个奇异值显著，截断后存储量骤降而失真很小。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <div class="case">
+        <div class="case-h">① 图像 / 数据压缩：截断 SVD 丢掉小奇异值</div>
+        <div class="flow">图像矩阵 → SVD → 保留前 k 个 σ → 存储 k(m+n) 个数而非 mn 个</div>
+        <p>一张 \(1000\times1000\) 图像（百万数）做 SVD，常常保留前 \(k\approx50\) 个奇异值就几乎看不出失真，存储量从 \(10^6\) 降到 \(50\times2000=10^5\)，压缩十倍。Eckart–Young 保证这是"同等秩下最优"的逼近。这也是 PCA 在数据矩阵上的实现方式。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② 推荐系统 / 潜在语义：奇异向量 = 隐含因子</div>
+        <div class="flow">用户×商品评分矩阵 → SVD → 隐因子（品类口味）→ 补全缺失评分</div>
+        <p>Netflix 式推荐把"用户 ×商品"评分矩阵做（截断）SVD，奇异向量揭示隐含因子（如"科幻爱好度""文艺度"），用低秩重建补全没打过分的格子。文本检索的潜在语义分析（LSA）同理，用 SVD 在"文档 ×词"矩阵里挖出主题。SVD 把"评分/共现"拆解成可解释的潜在维度。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 伪逆与稳健最小二乘：处理秩亏与病态</div>
+        <div class="flow">A=UΣVᵀ → 伪逆 A⁺=VΣ⁺Uᵀ → 对秩亏/病态仍给出最优解</div>
+        <p>当 \(A\) 秩亏或病态，正规方程失效，SVD 给出<strong>Moore–Penrose 伪逆</strong> \(A^+=V\Sigma^+U^\top\)（把非零奇异值取倒数），它对一切情形都给出最小范数最小二乘解。配合"截断小奇异值"（Tikhonov / 截断 SVD 正则化）还能抑制噪声放大——这是病态反问题（CT 重建、去模糊）的标准武器。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-head"><span class="dot"></span>交互实验 · SVD 的几何：单位圆 → 半轴 σ₁,σ₂ 的椭圆</div>
+    <div class="lab-body">
+      <canvas id="svdCv" class="plane" width="1000" height="800"></canvas>
+      <div class="lab-side">
+        <p class="hint">设定任意 \(2\times2\) 矩阵 \(A\)（不必对称）。灰圈是单位圆，彩色是 \(A\) 把它变成的椭圆。虚线 \(v_1,v_2\) 是输入端的正交右奇异向量；它们被映成椭圆的两条主轴 \(\sigma_1u_1,\sigma_2u_2\)。</p>
+        <div class="matgrid" style="grid-template-columns:repeat(2,56px)">
+          <input id="sva" value="2"><input id="svb" value="1"><input id="svc" value="1"><input id="svd" value="2">
+        </div>
+        <div class="readout" id="svdOut"></div>
+        <div class="ctrl">
+          <button class="btn" data-svd="s1">对称例</button>
+          <button class="btn" data-svd="s2">剪切例</button>
+          <button class="btn" data-svd="s3">压扁(σ₂小)</button>
+        </div>
+        <p class="hint">把 \(A\) 调成接近奇异（"压扁"），最小奇异值 \(\sigma_2\to0\)，椭圆被压成细线——奇异值就是"各正交方向的拉伸量"，最小奇异值接近 0 意味着矩阵接近降秩、接近不可逆。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>求一个 2×2 矩阵的奇异值<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>求 \(A=\begin{pmatrix}1&amp;1\\0&amp;1\end{pmatrix}\) 的奇异值。</p>
+          <div class="think">思考过程</div>
+          <p>奇异值 = \(\sqrt{A^\top A\text{ 的特征值}}\)。\(A^\top A=\left(\begin{smallmatrix}1&amp;1\\1&amp;2\end{smallmatrix}\right)\)，特征值由 \(\lambda^2-3\lambda+1=0\) 得 \(\lambda=\tfrac{3\pm\sqrt5}{2}\)。故 \(\sigma_1=\sqrt{\tfrac{3+\sqrt5}{2}}\approx1.618,\ \sigma_2=\sqrt{\tfrac{3-\sqrt5}{2}}\approx0.618\)。注意 \(\sigma_1\sigma_2=\sqrt{\det(A^\top A)}=\sqrt1=1=|\det A|\) ✓。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>① 奇异值是 \(A^\top A\) 特征值的<strong>平方根</strong>，别忘开方，也别把 \(A\) 的特征值当奇异值（本例 \(A\) 特征值都是 1，但奇异值是 1.618、0.618，完全不同）。② 奇异值<strong>恒非负</strong>，即使 \(A\) 有负/复特征值。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>奇异值与矩阵范数 / 条件数<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>用奇异值表示矩阵的谱范数 \(\|A\|_2\)、条件数 \(\kappa(A)\)，并解释意义。</p>
+          <div class="think">思考过程</div>
+          <p>\(\|A\|_2=\sigma_1\)（最大拉伸量 = 最大奇异值）；\(\kappa(A)=\sigma_1/\sigma_n\)（最大与最小奇异值之比）。条件数衡量"输入相对误差被放大多少"：\(\kappa\) 大 → 病态，解对噪声敏感。正交矩阵所有奇异值都是 1，\(\kappa=1\)，最稳。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>条件数用<strong>奇异值</strong>之比，不是特征值之比（非对称矩阵的特征值可能误导，甚至复数）。把"行列式接近 0"当病态指标也不准——行列式可能不小但 \(\sigma_n\) 很小（病态）。\(\sigma_1/\sigma_n\) 才是可靠的病态度量。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>低秩逼近（Eckart–Young）<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>某矩阵奇异值为 \(\sigma=(10,\,8,\,0.5,\,0.1)\)。用秩 2 逼近，丢弃的信息有多少（Frobenius 范数意义）？</p>
+          <div class="think">思考过程</div>
+          <p>截断 SVD 保留前 2 个秩 1 项 \(A_2=\sigma_1u_1v_1^\top+\sigma_2u_2v_2^\top\)。逼近误差（Frobenius）\(=\sqrt{\sigma_3^2+\sigma_4^2}=\sqrt{0.25+0.01}=\sqrt{0.26}\approx0.51\)，而 \(\|A\|_F=\sqrt{100+64+0.25+0.01}\approx12.8\)。相对误差仅约 \(4\%\)——前两个奇异值占了绝大部分"能量"，压缩极其划算。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>截断误差是<strong>被丢弃奇异值的平方和再开方</strong>（Frobenius 范数下），不是简单相加。判断"该保留几项"要看奇异值衰减曲线：本例 \(\sigma_2=8\) 到 \(\sigma_3=0.5\) 有断崖式下跌，正是取 \(k=2\) 的信号。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>关于任意 \(m\times n\) 矩阵的 SVD \(A=U\Sigma V^\top\)，下列哪个说法<strong>错误</strong>？</p>
+    <div class="opt">A. SVD 对任意矩阵都存在　　B. 奇异值都非负　　C. 奇异值就是 \(A\) 的特征值　　D. \(U,V\) 都是正交矩阵</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>C（错误项）。</b>奇异值是 \(A^\top A\) 特征值的平方根，<strong>不是 \(A\) 本身的特征值</strong>（\(A\) 甚至可能不是方阵、没有特征值）。只有当 \(A\) 对称半正定时两者才巧合相等。A、B、D 都正确：SVD 普遍存在、奇异值非负、\(U/V\) 正交。这是 SVD 与谱分解最易混淆之处。</div>
+    </details>
+  </div>
+</section>
+
+<!-- 7.4 -->
+<section class="topic" id="s74">
+  <h2 class="kp"><span class="id">7.4</span> QR 分解 <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">如果说 SVD 是"最完美但较贵"的分解，QR 就是"日常最常用"的分解。它把矩阵拆成一个正交矩阵 \(Q\) 和一个上三角 \(R\)，几乎就是第 6 章 Gram–Schmidt 的矩阵化身，是解最小二乘、求特征值的工作母机。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>定义</div>
+    <div class="def">
+      <p>列满秩的 \(m\times n\) 矩阵 \(A\)（\(m\ge n\)）可分解为</p>
+      \[A=QR,\]
+      <p>其中 \(Q\)（\(m\times n\)）的列<strong>标准正交</strong>（\(Q^\top Q=I\)），\(R\)（\(n\times n\)）是<strong>上三角</strong>且对角元非零。\(Q\) 的列正是对 \(A\) 的列做 Gram–Schmidt 得到的标准正交基，\(R\) 记录了"原列如何由正交基组合"的系数。</p>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>QR 来自 Gram–Schmidt + 它如何稳解最小二乘</div>
+    <div class="theorem">
+      <div class="th-head">① 存在性（构造即证明）</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li><b>对列做 Gram–Schmidt</b>（第 6.3 节）：得到标准正交 \(q_1,\dots,q_n\)，且每个原列 \(a_j\in\operatorname{span}\{q_1,\dots,q_j\}\)。</li>
+            <li><b>把"原列 = 正交基组合"写出来</b>：\(a_j=\sum_{i\le j}r_{ij}q_i\)，其中 \(r_{ij}=\langle a_j,q_i\rangle\)。由于 \(a_j\) 只用到前 \(j\) 个 \(q\)，系数矩阵 \(R=(r_{ij})\) 是<strong>上三角</strong>。</li>
+            <li><b>合并成矩阵</b>：\([a_1\cdots a_n]=[q_1\cdots q_n]R\)，即 \(A=QR\)。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+    <div class="theorem">
+      <div class="th-head">② QR 解最小二乘：把病态的正规方程化为三角回代</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li><b>代入正规方程</b>：\(A=QR\)，则 \(A^\top A=R^\top Q^\top QR=R^\top R\)，\(A^\top b=R^\top Q^\top b\)。</li>
+            <li><b>消去 \(R^\top\)</b>：正规方程 \(R^\top R\hat x=R^\top Q^\top b\)，因 \(R\) 可逆故 \(R^\top\) 可消，得 \(R\hat x=Q^\top b\)。</li>
+            <li><b>一步回代</b>：\(R\) 上三角，从最后一个未知数往回代即可解出 \(\hat x\)，无需求逆。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p class="hint"><b>为什么比直接解正规方程好：</b>直接组装 \(A^\top A\) 会把条件数<strong>平方</strong>（\(\kappa(A^\top A)=\kappa(A)^2\)），病态加倍；而 QR 全程只用正交变换、不放大误差，直接在 \(R\hat x=Q^\top b\) 上回代，稳定得多。这是工程软件解超定系统的默认路径。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <div class="case">
+        <div class="case-h">① 最小二乘的标准解法（数值稳定）</div>
+        <div class="flow">超定 Ax=b → A=QR → Rx̂=Qᵀb 回代 → 抗病态的拟合解</div>
+        <p>回归、曲线拟合、传感器标定里的超定系统，工程上几乎都用 QR 而非正规方程求解，正是为了避免 \(\kappa\) 平方带来的精度损失。MATLAB 的反斜杠、NumPy 的 <code>lstsq</code> 对高瘦矩阵内部就走 QR。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② QR 迭代：实际计算特征值的主力算法</div>
+        <div class="flow">A → 反复 A=QR 然后令 A←RQ → 收敛到（拟）三角 → 读对角得特征值</div>
+        <p>计算一般矩阵全部特征值的标准算法是 QR 迭代：反复做 \(A=QR\) 再重组 \(A\leftarrow RQ\)（这是一次正交相似变换，保特征值不变，第 5.4 节），矩阵逐渐收敛成上三角，对角线就是特征值。几乎所有数值库（LAPACK）的特征值例程都基于它。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 实现上用 Householder / Givens，而非朴素 Gram–Schmidt</div>
+        <div class="flow">朴素 GS 不稳 → Householder 反射逐列"打正交" → 数值可靠的 QR</div>
+        <p>虽然 QR 在概念上等价于 Gram–Schmidt，但实际实现用<strong>Householder 反射</strong>（或 Givens 旋转）：它们用正交变换逐步把矩阵下三角部分清零，数值稳定性远胜朴素 GS。这再次呼应第 6 章的提醒——数学等价不代表数值等价，实现细节决定可靠性。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>手算 QR 分解<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>对 \(A=\begin{pmatrix}1&amp;1\\0&amp;1\\0&amp;0\end{pmatrix}\)（列 \(a_1=(1,0,0),a_2=(1,1,0)\)）求 QR。</p>
+          <div class="think">思考过程</div>
+          <p>Gram–Schmidt：\(q_1=a_1=(1,0,0)\)（已单位）。\(u_2=a_2-\langle a_2,q_1\rangle q_1=(1,1,0)-1\cdot(1,0,0)=(0,1,0)\)，单位化 \(q_2=(0,1,0)\)。系数：\(r_{11}=\langle a_1,q_1\rangle=1,\ r_{12}=\langle a_2,q_1\rangle=1,\ r_{22}=\langle a_2,q_2\rangle=1\)。故 \(Q=\left(\begin{smallmatrix}1&amp;0\\0&amp;1\\0&amp;0\end{smallmatrix}\right),\ R=\left(\begin{smallmatrix}1&amp;1\\0&amp;1\end{smallmatrix}\right)\)，验证 \(QR=A\) ✓。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>\(Q\) 是 \(m\times n\)（这里 \(3\times2\)），不是方阵——这叫"瘦 QR"。\(R\) 是 \(n\times n\) 上三角，其对角元 \(r_{jj}=\|u_j\|\)（正交化后的模长），别和 \(\langle a_j,q_i\rangle\) 的非对角系数搞混。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>用 QR 解最小二乘<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>用 \(A=QR\) 求 \(\min\|Ax-b\|\)，其中 \(Q^\top b=(2,3)^\top\)，\(R=\left(\begin{smallmatrix}1&amp;1\\0&amp;2\end{smallmatrix}\right)\)。</p>
+          <div class="think">思考过程</div>
+          <p>解 \(R\hat x=Q^\top b\)，即 \(\left(\begin{smallmatrix}1&amp;1\\0&amp;2\end{smallmatrix}\right)\hat x=\left(\begin{smallmatrix}2\\3\end{smallmatrix}\right)\)。从下往上回代：第二行 \(2x_2=3\Rightarrow x_2=1.5\)；第一行 \(x_1+x_2=2\Rightarrow x_1=0.5\)。故 \(\hat x=(0.5,1.5)\)。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>解的是 \(R\hat x=Q^\top b\)，<strong>不是 \(R\hat x=b\)</strong>——右端要先乘 \(Q^\top\)（把 \(b\) 投影到正交基坐标）。上三角回代要<strong>从最后一行开始</strong>往上推，顺序反了就解错。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>为什么不直接用正规方程<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>设 \(A\) 的条件数 \(\kappa(A)=10^4\)。比较"直接解正规方程"与"QR"在精度上的差异。</p>
+          <div class="think">思考过程</div>
+          <p>正规方程要组装 \(A^\top A\)，其条件数 \(\kappa(A^\top A)=\kappa(A)^2=10^8\)。在双精度（约 16 位有效数字）下，病态会吃掉约 \(\log_{10}(10^8)=8\) 位精度，只剩 8 位可靠。而 QR 直接在 \(\kappa(A)=10^4\) 的层面工作，只损失约 4 位，保留 12 位——精度高出 4 个数量级。</p>
+          <p>结论：中等以上病态的最小二乘，必须用 QR（或 SVD），不能图省事组装 \(A^\top A\)。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>核心教训是 \(\kappa(A^\top A)=\kappa(A)^2\)：组装正规方程会让病态<strong>平方恶化</strong>。很多初学者觉得"正规方程公式简单就用它"，在病态问题上会得到面目全非的解。判断标准：\(A\) 一旦不是良态，就上 QR/SVD。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>用 QR 分解解最小二乘相比直接解正规方程 \(A^\top A\hat x=A^\top b\)，主要优势是？</p>
+    <div class="opt">A. 计算量更小　　B. 避免条件数平方、数值更稳定　　C. 不需要 \(A\) 列满秩　　D. 能处理非线性</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>B。</b>组装 \(A^\top A\) 使条件数变成 \(\kappa(A)^2\)，病态加倍恶化；QR 只用正交变换、在 \(\kappa(A)\) 层面工作，精度高得多。A 不准（QR 计算量通常还略大）；C 错（QR 也要列满秩，否则用 SVD）；D 完全无关（仍是线性问题）。QR 换来的是<strong>稳定性</strong>，不是速度。</div>
+    </details>
+  </div>
+</section>
+
+<section class="summary-box" id="summary">
+  <h3>本章小结</h3>
+  <ol>
+    <li><strong>谱定理</strong>：实对称矩阵 \(A=Q\Lambda Q^\top\)——特征值全实、特征向量正交。对称性是全部美好的来源；PCA、二次型主轴、图拉普拉斯谱都靠它。</li>
+    <li><strong>正定矩阵</strong>：\(x^\top Ax&gt;0\ \iff\) 特征值全正 \(\iff\) 顺序主子式全正 \(\iff A=R^\top R\)。对应凸优化的唯一极小、Cholesky 快解、协方差/核的合法性。\(A^\top A\) 总半正定（列满秩则正定）。</li>
+    <li><strong>SVD</strong> \(A=U\Sigma V^\top\)：把谱定理推广到任意矩阵（"旋转-缩放-旋转"），奇异值 = \(\sqrt{A^\top A}\) 的特征值。<strong>Eckart–Young</strong> 保证截断 SVD 是最佳低秩逼近——压缩、推荐、伪逆、去噪的引擎。</li>
+    <li><strong>QR 分解</strong> \(A=QR\)：Gram–Schmidt 的矩阵化身，稳解最小二乘（避免 \(\kappa\) 平方）、QR 迭代求特征值；实现用 Householder。</li>
+    <li>承上启下：这些分解都是"把矩阵拆成各司其职的简单块"。下一章把它们全部对准<strong>图的矩阵</strong>，得到谱图理论。</li>
+  </ol>
+</section>
+
+<div class="chap-nav">
+  <a class="prev" href="chapter6.html"><span class="dir">◂ 上一章</span><div class="t">第六章 · 内积空间</div></a>
+  <a class="next" href="chapter8.html"><span class="dir">下一章 ▸</span><div class="t">第八章 · 图论中的线性代数</div></a>
+</div>
+
+</main>
+</div>
+<div class="chop"><img src="assets/built-by-jamespan.png" alt="Built by JamesPAN · Conçu par JamesPAN"></div>
+</div>
+</body>
+</html>

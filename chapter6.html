@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第六章 内积空间 · 线性代数详解</title>
+<link rel="stylesheet" href="assets/style.css">
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)'],['$','$']],displayMath:[['\\[','\\]'],['$$','$$']]},svg:{fontCache:'global'}};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" async></script>
+<script src="assets/lab.js" defer></script>
+</head>
+<body>
+<div class="paper-sheet">
+<div id="progress"></div>
+
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" type="button" aria-label="目录" aria-controls="aside" aria-expanded="false">☰</button>
+  <a class="home" href="index.html">◂ 总目录</a>
+  <span class="here">第六章 · 内积空间</span>
+  <span class="spacer"></span>
+  <a class="chip" href="chapter5.html">◂ 上一章</a>
+  <a class="chip" href="chapter7.html">下一章 ▸</a>
+</header>
+
+<div class="layout">
+<aside id="aside" aria-label="本章目录">
+  <div class="toc-title">本章知识点</div>
+  <nav id="nav">
+    <a href="#s61" class="detail">6.1 内积与范数</a>
+    <a href="#s62" class="detail">6.2 正交性</a>
+    <a href="#s63" class="detail">6.3 Gram-Schmidt</a>
+    <a href="#s64" class="detail">6.4 投影与最小二乘</a>
+    <a href="#summary">本章小结</a>
+  </nav>
+</aside>
+
+<main>
+<header class="hero">
+  <canvas id="heroCanvas"></canvas>
+  <div class="inner">
+    <div class="kicker">第六章</div>
+    <h1><em>内积空间</em>：长度、角度与最优逼近</h1>
+    <div class="question">
+      <div class="q-label">本章要回答的问题</div>
+      <p>前五章我们只用了向量的"加法与数乘"。但现实里我们还想问：两个向量有多长？夹角多大？哪个方向"最接近"目标？——<strong>这些"几何"概念都来自一个新结构：内积。一旦有了内积，长度、角度、正交、投影、最优逼近就全部解锁，最小二乘也水到渠成。</strong></p>
+    </div>
+    <p class="lead">内积是给裸的向量空间装上"尺子和量角器"。它让我们能谈论垂直与最近，而垂直与最近正是工程里最常用的两件事：信号分解到正交基、数据拟合到最近的子空间、把误差投影掉。本章的主线是——用内积定义几何，用正交化得到好用的基，最后用投影解决"无解方程的最优近似"。</p>
+    <div class="roadmap">
+      <span class="step"><b>内积</b>给出长度与角度</span><span class="arr">→</span>
+      <span class="step"><b>正交</b>是最好用的几何关系</span><span class="arr">→</span>
+      <span class="step"><b>正交化 + 投影</b>解决最优逼近</span>
+    </div>
+  </div>
+</header>
+
+<!-- 6.1 -->
+<section class="topic" id="s61">
+  <h2 class="kp"><span class="id">6.1</span> 内积与范数 <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">长度和角度看似理所当然，其实它们都建立在一个更基本的运算之上：内积。把内积的三条公理立起来，长度、夹角、以及著名的柯西–施瓦茨不等式就都是它的推论。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>定义</div>
+    <div class="def">
+      <p>实向量空间 \(V\) 上的<span class="name">内积</span> \(\langle\cdot,\cdot\rangle\) 是满足三条公理的运算：① <strong>对称</strong> \(\langle x,y\rangle=\langle y,x\rangle\)；② <strong>对第一个变量线性</strong> \(\langle ax+by,z\rangle=a\langle x,z\rangle+b\langle y,z\rangle\)；③ <strong>正定</strong> \(\langle x,x\rangle\ge0\)，且等号仅当 \(x=\mathbf 0\)。</p>
+      <p>由内积导出<span class="name">范数（长度）</span> \(\|x\|=\sqrt{\langle x,x\rangle}\)，以及向量间<span class="name">夹角</span> \(\cos\theta=\dfrac{\langle x,y\rangle}{\|x\|\,\|y\|}\)。在 \(\mathbb R^n\) 上的标准内积就是点积 \(\langle x,y\rangle=x^\top y=\sum x_iy_i\)。</p>
+    </div>
+    <p class="bridge">注意"内积"是被公理定义的，标准点积只是它的一个例子。换一个满足三公理的内积（比如带权重 \(\langle x,y\rangle=\sum w_ix_iy_i\)），就得到一套不同的"长度和角度"——这在加权最小二乘、信号处理里很常见。但要让"夹角公式"中的 \(\cos\theta\) 真的落在 \([-1,1]\) 内，需要一个不等式来保证。</p>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>柯西–施瓦茨不等式（角度有意义的根本保证）</div>
+    <div class="theorem">
+      <div class="th-head">定理　\(|\langle x,y\rangle|\le\|x\|\,\|y\|\)</div>
+      <div class="th-body">
+        <p>等号成立当且仅当 \(x,y\) 共线。它保证 \(\cos\theta\in[-1,1]\)，"夹角"才说得通。</p>
+        <div class="proof">
+          <ol class="steps">
+            <li><b>构造一个非负的量</b>：若 \(y=\mathbf 0\) 显然成立；设 \(y\ne\mathbf 0\)。对任意实数 \(t\)，由正定性 \(\|x-ty\|^2\ge0\)。</li>
+            <li><b>展开成 \(t\) 的二次式</b>：\(\|x-ty\|^2=\langle x-ty,x-ty\rangle=\|x\|^2-2t\langle x,y\rangle+t^2\|y\|^2\ge0\)。</li>
+            <li><b>取最优的 \(t\)</b>：这个开口向上的二次式恒非负，把使它最小的 \(t^\*=\langle x,y\rangle/\|y\|^2\) 代入（或要求判别式 \(\le0\)）。</li>
+            <li><b>得不等式</b>：判别式 \(\le0\) 即 \(4\langle x,y\rangle^2-4\|x\|^2\|y\|^2\le0\)，整理得 \(\langle x,y\rangle^2\le\|x\|^2\|y\|^2\)，开方即证。等号 ⟺ 二次式有重根 ⟺ \(x-t^\*y=\mathbf 0\)，即共线。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p class="hint"><b>顺手得到三角不等式：</b>\(\|x+y\|^2=\|x\|^2+2\langle x,y\rangle+\|y\|^2\le\|x\|^2+2\|x\|\|y\|+\|y\|^2=(\|x\|+\|y\|)^2\)，故 \(\|x+y\|\le\|x\|+\|y\|\)——"两边之和不小于第三边"，几何直觉与代数在此合一。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <div class="case">
+        <div class="case-h">① 相似度 = 夹角余弦：推荐系统与文本检索</div>
+        <div class="flow">两个向量 → 余弦相似度 cosθ → 越接近 1 越相似</div>
+        <p>把文档表示成词频向量、用户表示成评分向量，它们的<strong>夹角余弦</strong>就是"相似度"。搜索引擎判断查询与文档是否相关、推荐系统找"口味相近的用户"，用的都是 \(\cos\theta=\langle x,y\rangle/(\|x\|\|y\|)\)。柯西–施瓦茨保证这个相似度永远在 \([-1,1]\)，可解释为角度。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② 范数 = 误差 / 能量的度量</div>
+        <div class="flow">残差向量 → 取范数 ‖·‖ → 一个标量误差，用于优化目标</div>
+        <p>几乎所有"拟合""逼近"问题的目标函数都是某个范数：最小化 \(\|Ax-b\|^2\)（最小二乘）、信号的能量 \(\|x\|^2\)、控制里的代价 \(\|x\|_Q^2=x^\top Q x\)（加权内积）。把"误差"压成一个可比较、可求导的标量，是优化得以进行的前提。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 加权内积：让"重要的方向"更有发言权</div>
+        <div class="flow">数据各维可信度不同 → 加权内积 ⟨x,y⟩_W=xᵀWy → 加权最小二乘</div>
+        <p>当各测量分量精度不同（有的传感器更可信），就用加权内积 \(\langle x,y\rangle_W=x^\top W y\)（\(W\) 正定）重新定义长度，让可信分量权重更大。卡尔曼滤波用测量噪声协方差的逆作为权矩阵，正是这种"按可信度加权"的内积——内积公理的灵活性在这里直接变成工程性能。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>求长度与夹角<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>在 \(\mathbb R^3\) 中求 \(x=(1,2,2),\ y=(2,0,-1)\) 的长度及夹角余弦。</p>
+          <div class="think">思考过程</div>
+          <p>\(\|x\|=\sqrt{1+4+4}=3\)，\(\|y\|=\sqrt{4+0+1}=\sqrt5\)。内积 \(\langle x,y\rangle=1\cdot2+2\cdot0+2\cdot(-1)=0\)。故 \(\cos\theta=0/(3\sqrt5)=0\)，即 \(\theta=90^\circ\)——两向量正交。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>范数是<strong>各分量平方和再开方</strong>，别忘了开方（\(\|x\|=3\) 不是 9）。内积为 0 直接意味着正交，无需再算反余弦。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>验证柯西–施瓦茨<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>对 \(x=(3,4),\ y=(1,2)\) 验证柯西–施瓦茨不等式。</p>
+          <div class="think">思考过程</div>
+          <p>\(\langle x,y\rangle=3+8=11\)，\(\|x\|=5,\ \|y\|=\sqrt5\)。比较：\(|11|=11\) 与 \(\|x\|\|y\|=5\sqrt5\approx11.18\)。确有 \(11\le11.18\) ✓，且不取等号（两向量不共线）。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>不等式两边别比错对象：左边是<strong>内积的绝对值</strong>（一个数），右边是<strong>两个范数之积</strong>。常见错误是把右边写成 \(\|x\|^2\|y\|^2\) 或忘了根号——那是平方版本 \(\langle x,y\rangle^2\le\|x\|^2\|y\|^2\)，与开方版本别混用。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>函数空间的内积<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>在区间 \([0,1]\) 上的连续函数空间，用内积 \(\langle f,g\rangle=\int_0^1 f(x)g(x)\,dx\)。求 \(\|x\|\)（即 \(f(x)=x\) 的范数）并判断 \(1\) 与 \(x-\tfrac12\) 是否正交。</p>
+          <div class="think">思考过程</div>
+          <p>\(\|x\|^2=\int_0^1 x^2dx=\tfrac13\Rightarrow\|x\|=1/\sqrt3\)。再看 \(\langle 1,\,x-\tfrac12\rangle=\int_0^1(x-\tfrac12)dx=\tfrac12-\tfrac12=0\)，正交。</p>
+          <p>这说明内积不止于 \(\mathbb R^n\)：函数也能谈"长度"和"垂直"。傅里叶级数正是把函数分解到一组正交的三角函数基上——这是内积概念威力的最佳展示。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>函数内积是<strong>积分</strong>，不是逐点相乘求和。把它当成"在几个点上取值再点积"是常见误解。正交性 \(\int fg=0\) 是一个整体（积分）性质。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>柯西–施瓦茨不等式 \(|\langle x,y\rangle|\le\|x\|\|y\|\) 取等号，当且仅当？</p>
+    <div class="opt">A. \(x\perp y\)　　B. \(x,y\) 共线　　C. \(x=y\)　　D. \(\|x\|=\|y\|\)</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>B。</b>等号对应证明中二次式有重根，即 \(x=ty\)，两向量共线（夹角 0 或 180°，\(|\cos\theta|=1\)）。A 恰相反——正交时内积为 0，是不等式最"松"的情形；C 是共线的特例但不必要；D 与取等无关。记忆：共线 = 角度退化 = 取等。</div>
+    </details>
+  </div>
+</section>
+
+<!-- 6.2 -->
+<section class="topic" id="s62">
+  <h2 class="kp"><span class="id">6.2</span> 正交性与正交基 <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">在所有几何关系里，<strong>正交（垂直）</strong>是最好用的一种：正交的方向互不干扰，计算彻底解耦。一组正交基让"求坐标"从"解方程组"退化成"做几个点积"，这是内积空间最实用的红利。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>定义</div>
+    <div class="def">
+      <p>两个向量<span class="name">正交</span>，记 \(x\perp y\)，指 \(\langle x,y\rangle=0\)。一组两两正交的非零向量称<span class="name">正交集</span>；若再都是单位长度，称<span class="name">标准正交集（orthonormal）</span>，满足 \(\langle q_i,q_j\rangle=\delta_{ij}\)（相同为 1、不同为 0）。张成全空间的标准正交集即<span class="name">标准正交基</span>。</p>
+      <p>子空间 \(W\) 的<span class="name">正交补</span> \(W^\perp=\{v:\langle v,w\rangle=0\ \forall w\in W\}\)，是"与 \(W\) 整体垂直"的所有向量。</p>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>两条核心结论</div>
+    <div class="theorem">
+      <div class="th-head">① 正交集必线性无关</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li><b>设有线性关系</b> \(c_1v_1+\cdots+c_kv_k=\mathbf 0\)，目标证所有 \(c_i=0\)。</li>
+            <li><b>用 \(v_i\) 做内积"探针"</b>：两边与某个 \(v_i\) 取内积，\(\sum_j c_j\langle v_j,v_i\rangle=0\)。</li>
+            <li><b>正交性筛掉其余项</b>：\(j\ne i\) 时 \(\langle v_j,v_i\rangle=0\)，只剩 \(c_i\langle v_i,v_i\rangle=c_i\|v_i\|^2=0\)。</li>
+            <li><b>非零向量收尾</b>：\(\|v_i\|^2\ne0\)，故 \(c_i=0\)。对每个 \(i\) 成立，故无关。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p>这条让正交集成为"天然的基"：只要两两垂直且非零，自动无关，省去验证。</p>
+      </div>
+    </div>
+    <div class="theorem">
+      <div class="th-head">② 标准正交基下，坐标 = 点积（计算解耦）</div>
+      <div class="th-body">
+        <p>若 \(\{q_1,\dots,q_n\}\) 是标准正交基，则任意 \(v=\sum_i\langle v,q_i\rangle\,q_i\)。即第 \(i\) 个坐标<strong>直接等于 \(\langle v,q_i\rangle\)</strong>，无需解方程组。</p>
+        <div class="proof"><p>设 \(v=\sum_j c_jq_j\)，两边与 \(q_i\) 取内积：\(\langle v,q_i\rangle=\sum_j c_j\langle q_j,q_i\rangle=c_i\)（只有 \(j=i\) 项存活）。故 \(c_i=\langle v,q_i\rangle\)。<span class="qed">∎</span></p></div>
+        <p class="hint">对比第 1 章：一般基求坐标要解 \(B^{-1}v\)（一个线性系统）；标准正交基只需做 \(n\) 个点积。这就是傅里叶系数公式 \(c_k=\langle f,e^{ik\cdot}\rangle\) 为何如此简洁——它在一组正交基上读坐标。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <div class="case">
+        <div class="case-h">① 傅里叶 / 信号处理：正交基让分量互不串扰</div>
+        <div class="flow">信号 → 投影到正交频率基 → 各频率系数独立可调</div>
+        <p>傅里叶基、小波基都是标准正交基。信号在其中分解后，每个频率分量<strong>相互独立</strong>：调一个频率不影响其它，滤波就是"把某些正交分量置零"。正交性保证了"分解—处理—重建"无串扰，是数字信号处理、图像压缩的数学基石。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② 通信 OFDM：正交子载波在同一带宽里互不干扰</div>
+        <div class="flow">数据分到多个正交子载波 → 频谱重叠却因正交而可完美分离</div>
+        <p>4G/5G、WiFi 用的 OFDM 把数据放到许多子载波上，这些子载波<strong>相互正交</strong>，即使频谱重叠也能在接收端用内积完美分离、互不干扰。正交性在这里直接变成频谱效率——同样带宽传更多数据。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 正交补：把"信号"与"噪声/约束"干净分开</div>
+        <div class="flow">全空间 = W ⊕ W⊥ → 任意向量唯一分解为"在 W 内 + 与 W 垂直"</div>
+        <p>正交补给出正交分解 \(V=W\oplus W^\perp\)：任何向量都能唯一拆成"落在子空间 \(W\) 里的部分 + 与 \(W\) 垂直的部分"。这正是去噪、降维、约束投影的框架——把想要的分量留在 \(W\)，把误差/约束违背量丢进 \(W^\perp\)。下一节的投影就是它的计算实现。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>用点积快速求标准正交基下的坐标<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>\(q_1=\tfrac1{\sqrt2}(1,1),\ q_2=\tfrac1{\sqrt2}(1,-1)\) 是 \(\mathbb R^2\) 的标准正交基。求 \(v=(3,1)\) 的坐标。</p>
+          <div class="think">思考过程</div>
+          <p>直接点积：\(\langle v,q_1\rangle=\tfrac1{\sqrt2}(3+1)=\tfrac4{\sqrt2}=2\sqrt2\)，\(\langle v,q_2\rangle=\tfrac1{\sqrt2}(3-1)=\sqrt2\)。故 \(v=2\sqrt2\,q_1+\sqrt2\,q_2\)，无需解方程组。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>"坐标 = 点积"<strong>只对标准正交基成立</strong>。若基只是正交但未归一化，坐标是 \(\langle v,q_i\rangle/\|q_i\|^2\)（要除以模长平方）；若基根本不正交，就老老实实解方程组。先确认基的类型再套公式。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>求正交补<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>求 \(\mathbb R^3\) 中 \(W=\operatorname{span}\{(1,1,0),(0,1,1)\}\) 的正交补 \(W^\perp\)。</p>
+          <div class="think">思考过程</div>
+          <p>\(v=(x,y,z)\in W^\perp\) 须同时垂直于两个生成向量：\(x+y=0\) 且 \(y+z=0\)。解得 \(x=-y,\ z=-y\)，即 \(v=y(-1,1,-1)\)。故 \(W^\perp=\operatorname{span}\{(-1,1,-1)\}\)，是一维（一条法线方向）。维数验证：\(\dim W+\dim W^\perp=2+1=3\) ✓。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>求正交补要垂直于 \(W\) 的<strong>每一个生成向量</strong>（得到一组方程联立），只垂直于其中一个是不够的。本质上 \(W^\perp=\operatorname{Nul}(A^\top)\)，其中 \(A\) 的列是 \(W\) 的生成向量——又回到第 3 章的零空间。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>勾股定理的向量版<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>证明：若 \(x\perp y\)，则 \(\|x+y\|^2=\|x\|^2+\|y\|^2\)。</p>
+          <div class="think">思考过程</div>
+          <p>展开 \(\|x+y\|^2=\langle x+y,x+y\rangle=\|x\|^2+2\langle x,y\rangle+\|y\|^2\)。因 \(x\perp y\Rightarrow\langle x,y\rangle=0\)，交叉项消失，得 \(\|x\|^2+\|y\|^2\)。这就是勾股定理在内积空间的推广。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>这条<strong>只在正交时成立</strong>。一般情况下 \(\|x+y\|^2=\|x\|^2+\|y\|^2+2\langle x,y\rangle\)，那个交叉项不能随便丢。把勾股定理无条件套到任意两向量上，是高频错误——务必先确认正交。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>关于 \(\mathbb R^n\) 中一个标准正交集 \(\{q_1,\dots,q_k\}\)，下列哪个说法<strong>错误</strong>？</p>
+    <div class="opt">A. 它一定线性无关　　B. \(\langle q_i,q_j\rangle=\delta_{ij}\)　　C. 必有 \(k=n\)　　D. 它可以扩充成标准正交基</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>C（错误项）。</b>标准正交集的向量个数 \(k\) 可以小于 \(n\)（比如三维里取两个互相垂直的单位向量），它只张成一个 \(k\) 维子空间，不必撑满全空间。A、B、D 都正确：正交集必无关、定义即 \(\delta_{ij}\)、且总能用 Gram-Schmidt 扩充成完整的标准正交基。</div>
+    </details>
+  </div>
+</section>
+
+<!-- 6.3 -->
+<section class="topic" id="s63">
+  <h2 class="kp"><span class="id">6.3</span> Gram–Schmidt 正交化 <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">正交基如此好用，可现实给我们的基往往是"歪的"。Gram–Schmidt 是一台把任意一组无关向量"扶正"成标准正交基的机器：它一个一个地处理向量，每次都减去它在已正交化部分上的投影，把"已经被覆盖的方向"剔除干净。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>算法</div>
+    <div class="def">
+      <p>给定线性无关的 \(a_1,\dots,a_k\)，<span class="name">Gram–Schmidt 正交化</span>逐步构造正交向量：</p>
+      \[u_1=a_1,\qquad u_i=a_i-\sum_{j&lt;i}\frac{\langle a_i,u_j\rangle}{\langle u_j,u_j\rangle}\,u_j\quad(i\ge2),\]
+      <p>再单位化 \(q_i=u_i/\|u_i\|\) 即得标准正交基。核心动作：<strong>从 \(a_i\) 中减掉它在前面所有 \(u_j\) 上的投影</strong>，剩下的就与它们都正交了。</p>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>为什么减去投影就正交 + QR 分解</div>
+    <div class="theorem">
+      <div class="th-head">定理　算法产出的 \(\{u_i\}\) 两两正交，且与原向量张成同一空间</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li><b>验证 \(u_2\perp u_1\)（一步看清机制）</b>：\(\langle u_2,u_1\rangle=\langle a_2,u_1\rangle-\dfrac{\langle a_2,u_1\rangle}{\langle u_1,u_1\rangle}\langle u_1,u_1\rangle=\langle a_2,u_1\rangle-\langle a_2,u_1\rangle=0\)。减去投影，恰好抵消了沿 \(u_1\) 的分量。</li>
+            <li><b>归纳到一般 \(u_i\)</b>：假设 \(u_1,\dots,u_{i-1}\) 已两两正交。对任一 \(m&lt;i\) 算 \(\langle u_i,u_m\rangle=\langle a_i,u_m\rangle-\sum_{j&lt;i}\dfrac{\langle a_i,u_j\rangle}{\langle u_j,u_j\rangle}\langle u_j,u_m\rangle\)。由归纳假设求和中只有 \(j=m\) 项非零，等于 \(\langle a_i,u_m\rangle\)，与前一项抵消，故 \(\langle u_i,u_m\rangle=0\)。</li>
+            <li><b>张成空间不变</b>：每个 \(u_i\) 是 \(a_i\) 减去前面 \(a\) 的组合，故 \(\operatorname{span}\{u_1,\dots,u_i\}=\operatorname{span}\{a_1,\dots,a_i\}\) 对每个 \(i\) 成立。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p class="hint"><b>直接产出 QR 分解：</b>把上述关系反写成"\(a_i\) = 各 \(q_j\) 的组合"，矩阵形式就是 \(A=QR\)，其中 \(Q\) 的列是标准正交向量 \(q_j\)、\(R\) 是上三角（记录组合系数）。QR 分解是数值线性代数的主力工具——解最小二乘、求特征值（QR 迭代）都用它，因为正交矩阵 \(Q\) 不放大误差，极其稳定。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <div class="case">
+        <div class="case-h">① QR 分解：稳定地解最小二乘</div>
+        <div class="flow">A=QR → 正规方程化简为 Rx̂=Qᵀb（上三角，回代即可）</div>
+        <p>最小二乘的正规方程 \(A^\top A\hat x=A^\top b\) 直接解容易病态（\(A^\top A\) 把条件数平方）。改用 \(A=QR\)，方程化简成 \(R\hat x=Q^\top b\)，\(R\) 是上三角、一步回代，且全程只用正交变换、误差不放大。这是工程软件解最小二乘的标准做法（MATLAB 的 <code>\</code> 对超定系统就走 QR）。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② 数值警示：经典 Gram–Schmidt 不稳，要用改进版</div>
+        <div class="flow">经典 GS 在近平行向量上丢失正交性 → 用 Modified GS 或 Householder</div>
+        <p>诚实地说：直接照公式实现的经典 Gram–Schmidt 在浮点下不稳——当向量接近平行时，舍入误差会让产出的"正交"向量其实不正交。实践中改用<strong>修正 Gram–Schmidt（MGS）</strong>或 Householder 反射来做 QR。算法的数学正确不等于数值可靠，这是数值分析反复强调的一课。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 构造正交多项式：从单项式"扶正"出勒让德/切比雪夫基</div>
+        <div class="flow">{1,x,x²,…} 在某内积下做 GS → 正交多项式族</div>
+        <p>把单项式 \(1,x,x^2,\dots\) 在函数内积 \(\int f g\,dx\) 下做 Gram–Schmidt，就得到勒让德多项式；换一个带权内积得切比雪夫多项式。这些正交多项式是数值积分（高斯求积）、函数逼近、谱方法的核心工具。Gram–Schmidt 在这里从"向量"推广到"函数"，威力不减。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-head"><span class="dot"></span>交互实验 · Gram–Schmidt：把歪基扶正</div>
+    <div class="lab-body">
+      <canvas id="gsCv" class="plane" width="1000" height="800"></canvas>
+      <div class="lab-side">
+        <p class="hint">拖动两个原始向量 \(a_1,a_2\)（半透明）。程序保留 \(u_1=a_1\)，再从 \(a_2\) 中减去它在 \(u_1\) 上的投影（橙色虚线）得到 \(u_2\)（绿色），它与 \(u_1\) 垂直；最后单位化成 \(q_1,q_2\)。</p>
+        <div class="readout" id="gsOut"></div>
+        <button class="btn" id="gsReset">重置</button>
+        <p class="hint">把 \(a_2\) 拖到几乎与 \(a_1\) 平行：\(u_2\) 变得极短，单位化时被放大——这正是经典 Gram–Schmidt 数值不稳定的来源（近平行 ⟹ 小量相减 ⟹ 误差放大）。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>对两个向量做 Gram–Schmidt<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>对 \(a_1=(1,1,0),\ a_2=(1,0,1)\) 正交化并单位化。</p>
+          <div class="think">思考过程</div>
+          <p>\(u_1=a_1=(1,1,0)\)。投影系数 \(\dfrac{\langle a_2,u_1\rangle}{\langle u_1,u_1\rangle}=\dfrac{1}{2}\)，故 \(u_2=a_2-\tfrac12 u_1=(1,0,1)-(\tfrac12,\tfrac12,0)=(\tfrac12,-\tfrac12,1)\)。验证 \(\langle u_2,u_1\rangle=\tfrac12-\tfrac12+0=0\) ✓。单位化：\(\|u_1\|=\sqrt2,\ \|u_2\|=\sqrt{\tfrac14+\tfrac14+1}=\sqrt{3/2}\)，得 \(q_1=\tfrac1{\sqrt2}(1,1,0),\ q_2=\sqrt{\tfrac23}(\tfrac12,-\tfrac12,1)\)。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>投影系数的分母是 \(\langle u_j,u_j\rangle=\|u_j\|^2\)（已正交化的 \(u_j\)，不是原始 \(a_j\)！）。第二个常见错误是忘了最后单位化，得到的只是正交基、不是标准正交基。每步算完顺手验一下 \(\langle u_i,u_j\rangle=0\)。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>三个向量的链式正交化<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>对 \(a_1=(1,0,0),\ a_2=(1,1,0),\ a_3=(1,1,1)\) 做 Gram–Schmidt。</p>
+          <div class="think">思考过程</div>
+          <p>\(u_1=(1,0,0)\)。\(u_2=a_2-\dfrac{\langle a_2,u_1\rangle}{\|u_1\|^2}u_1=(1,1,0)-1\cdot(1,0,0)=(0,1,0)\)。\(u_3=a_3-\dfrac{\langle a_3,u_1\rangle}{\|u_1\|^2}u_1-\dfrac{\langle a_3,u_2\rangle}{\|u_2\|^2}u_2=(1,1,1)-(1,0,0)-(0,1,0)=(0,0,1)\)。恰好得到标准基！</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>算 \(u_3\) 时必须减去它在<strong>前面所有</strong> \(u_j\)（这里 \(u_1\) 和 \(u_2\) 两项）上的投影，少减一项就不正交。处理第 \(i\) 个向量要扣 \(i-1\) 个投影，别漏。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>顺序不同，结果不同<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>说明 Gram–Schmidt 的结果依赖输入向量的<strong>顺序</strong>。以 \(a_1=(1,1),a_2=(1,0)\) 与交换顺序后对比 \(q_1\)。</p>
+          <div class="think">思考过程</div>
+          <p>原顺序：\(u_1=(1,1)\)，归一化 \(q_1=\tfrac1{\sqrt2}(1,1)\)。交换后：\(u_1=(1,0)\)，\(q_1=(1,0)\)。两种 \(q_1\) 完全不同——因为 \(q_1\) 总是取第一个输入向量的方向。整组标准正交基也随之不同，但它们张成同一个空间。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>Gram–Schmidt 的输出<strong>不唯一</strong>，依赖顺序（第一个向量决定第一根正交基方向）。这不是错误，而是算法特性。数值上有时会特意把"最大、最可靠"的向量排在前面以改善稳定性（列主元 QR）。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>Gram–Schmidt 计算 \(u_i\) 时，投影公式 \(\dfrac{\langle a_i,u_j\rangle}{\langle u_j,u_j\rangle}u_j\) 的分母为什么是 \(\langle u_j,u_j\rangle\) 而非 \(\langle a_j,a_j\rangle\)？</p>
+    <div class="opt">A. 两者相等　　B. 因为要投影到已正交化的 \(u_j\) 方向上　　C. 为了简化计算　　D. 笔误，应为 \(a_j\)</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>B。</b>每一步是把 \(a_i\) 投影到<strong>已经正交化好的方向 \(u_j\)</strong> 上并减掉，所以分母必须是 \(u_j\) 的模长平方。\(a_j\) 一般还含有沿更早方向的分量，用它会投错方向、破坏正交性。A 错（\(u_j\ne a_j\)，除了 \(j=1\)）；D 错——正是关键所在。</div>
+    </details>
+  </div>
+</section>
+
+<!-- 6.4 -->
+<section class="topic" id="s64">
+  <h2 class="kp"><span class="id">6.4</span> 正交投影与最小二乘 <span class="badge-detail">精讲</span></h2>
+
+  <p class="lead big">本章的终点，也是工程里最常用的一招：当 \(Ax=b\) 无解时（数据太多、互相矛盾），我们退而求其次，找一个让 \(Ax\) <strong>最接近</strong> \(b\) 的 \(\hat x\)。"最接近"的几何答案是：把 \(b\) <strong>正交投影</strong>到列空间上，残差与列空间垂直。这就是最小二乘，整个回归与拟合的数学核心。</p>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">定</span>定义</div>
+    <div class="def">
+      <p>向量 \(b\) 在子空间 \(W\) 上的<span class="name">正交投影</span> \(\hat b=\operatorname{proj}_W b\)，是 \(W\) 中离 \(b\) 最近的点，其特征是<strong>残差 \(b-\hat b\) 与整个 \(W\) 正交</strong>。</p>
+      <p>当 \(W=\operatorname{Col}A\) 时，求 \(\min_x\|Ax-b\|\) 的解 \(\hat x\) 称<span class="name">最小二乘解</span>，由<span class="name">正规方程</span>给出：</p>
+      \[A^\top A\,\hat x=A^\top b.\]
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">证</span>投影最近 + 正规方程的来历</div>
+    <div class="theorem">
+      <div class="th-head">① 正交投影确实是最近点</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li><b>设 \(\hat b\in W\) 满足残差正交</b>：\((b-\hat b)\perp W\)。任取 \(W\) 中另一点 \(w\)，比较它与 \(b\) 的距离。</li>
+            <li><b>拆成两段并用勾股</b>：\(b-w=(b-\hat b)+(\hat b-w)\)。其中 \(\hat b-w\in W\)，而 \(b-\hat b\perp W\)，两段正交。</li>
+            <li><b>勾股定理</b>：\(\|b-w\|^2=\|b-\hat b\|^2+\|\hat b-w\|^2\ge\|b-\hat b\|^2\)。</li>
+            <li><b>结论</b>：对一切 \(w\in W\)，\(\|b-w\|\ge\|b-\hat b\|\)，等号仅当 \(w=\hat b\)。故正交投影点是唯一最近点。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+    <div class="theorem">
+      <div class="th-head">② 从"残差正交"推出正规方程</div>
+      <div class="th-body">
+        <div class="proof">
+          <ol class="steps">
+            <li><b>最优条件 = 残差垂直于列空间</b>：\(\hat x\) 最优 ⟺ \(b-A\hat x\perp\operatorname{Col}A\)，即残差与 \(A\) 的每一列都正交。</li>
+            <li><b>"与每列正交"写成矩阵</b>：\(A\) 的列与残差的内积全为零，即 \(A^\top(b-A\hat x)=\mathbf 0\)。</li>
+            <li><b>整理</b>：展开得 \(A^\top A\hat x=A^\top b\)，正规方程现身。当 \(A\) 列满秩时 \(A^\top A\) 可逆，\(\hat x=(A^\top A)^{-1}A^\top b\)（理论式；数值上用 QR）。<span class="qed">∎</span></li>
+          </ol>
+        </div>
+        <p class="hint"><b>若已有标准正交基就更省：</b>在标准正交基 \(\{q_i\}\) 下，\(\operatorname{proj}_W b=\sum_i\langle b,q_i\rangle q_i\)，每个分量独立、不必解方程组——这正是上一节把基正交化的回报。投影矩阵则是 \(P=QQ^\top\)。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">用</span>研究意义与工程应用</div>
+    <div class="eng">
+      <div class="case">
+        <div class="case-h">① 线性回归：最小二乘就是把数据投影到模型空间</div>
+        <div class="flow">数据点 → 设计矩阵 A → 正规方程 → 最佳拟合系数 x̂</div>
+        <p>用直线（或多项式、多元线性模型）拟合一堆带噪数据点，本质就是解 \(\min\|Ax-b\|^2\)：\(A\) 的列是各特征，\(b\) 是观测值。最小二乘给出"残差平方和最小"的系数——这是统计回归、机器学习线性模型、曲线拟合的统一框架。几何上，预测值 \(A\hat x\) 是 \(b\) 在特征张成的子空间上的投影。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">② GPS / 定位：用冗余观测压制噪声</div>
+        <div class="flow">多颗卫星（方程多于未知）→ 最小二乘 → 抗噪的最优位置估计</div>
+        <p>GPS 接收四颗以上卫星就能定位，多出来的观测让方程<strong>超定</strong>（无精确解）。最小二乘综合所有观测，给出对测量噪声最稳健的位置估计——观测越多，投影越能把随机噪声"平均掉"。测绘平差、传感器融合都建立在这个原理上。</p>
+      </div>
+      <div class="case">
+        <div class="case-h">③ 投影 = 去噪 / 降维：把信号留在子空间、噪声丢进正交补</div>
+        <div class="flow">含噪信号 → 投影到"信号子空间" → 与之正交的噪声被滤除</div>
+        <p>许多去噪、降维方法（如 PCA 重建、子空间滤波）就是把数据投影到一个低维"信号子空间"上：落在子空间内的被保留，与之正交的分量（视为噪声）被丢弃。这把第 6.2 节的正交分解 \(V=W\oplus W^\perp\) 变成了实用的滤波器——下一章的 SVD 会告诉我们如何<strong>最优地</strong>选出这个子空间。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-head"><span class="dot"></span>交互实验 · 正交投影：残差垂直于直线</div>
+    <div class="lab-body">
+      <canvas id="projCv" class="plane" width="1000" height="800"></canvas>
+      <div class="lab-side">
+        <p class="hint">拖动方向向量 \(a\)（它张成一条直线 = 一维子空间）与目标 \(b\)。绿色 \(p=\operatorname{proj}_a b\) 是 \(b\) 在直线上的最近点；橙色虚线是残差 \(b-p\)，它<strong>始终垂直</strong>于直线。</p>
+        <div class="readout" id="projOut"></div>
+        <button class="btn" id="projReset">重置</button>
+        <p class="hint">这就是最小二乘的一维缩影：\(p\) 是直线上离 \(b\) 最近的点，"最近"的标志正是"残差正交"。把它推广到高维子空间，就是 \(A^\top A\hat x=A^\top b\)。试着拖动 \(b\)，残差那条虚线和直线的夹角永远是 90°。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-label"><span class="ic">题</span>例题与易错点</div>
+    <div class="examples">
+      <details class="ex"><summary><span class="num">例 1</span>向量在直线上的投影<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>求 \(b=(4,2)\) 在 \(a=(3,1)\) 张成的直线上的正交投影 \(p\)。</p>
+          <div class="think">思考过程</div>
+          <p>一维投影公式 \(p=\dfrac{\langle b,a\rangle}{\langle a,a\rangle}a\)。算 \(\langle b,a\rangle=12+2=14\)，\(\langle a,a\rangle=9+1=10\)，故 \(p=\tfrac{14}{10}(3,1)=(4.2,1.4)\)。验证残差 \(b-p=(-0.2,0.6)\) 与 \(a\) 正交：\((-0.2)(3)+(0.6)(1)=0\) ✓。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>分母是 \(\langle a,a\rangle=\|a\|^2\)（投影方向的模长平方），<strong>不是 \(\|a\|\)</strong>。漏掉平方会让投影长度错一个 \(\|a\|\) 因子。只有当 \(a\) 是单位向量时分母才是 1、可省略。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 2</span>用正规方程做直线拟合<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>用最小二乘拟合直线 \(y=c_0+c_1t\) 过点 \((0,1),(1,2),(2,2)\)。</p>
+          <div class="think">思考过程</div>
+          <p>建立 \(A=\begin{pmatrix}1&amp;0\\1&amp;1\\1&amp;2\end{pmatrix},\ b=\begin{pmatrix}1\\2\\2\end{pmatrix}\)（每行一个数据点，第一列常数项、第二列 \(t\)）。算 \(A^\top A=\begin{pmatrix}3&amp;3\\3&amp;5\end{pmatrix},\ A^\top b=\begin{pmatrix}5\\6\end{pmatrix}\)。解 \(\begin{pmatrix}3&amp;3\\3&amp;5\end{pmatrix}\hat x=\begin{pmatrix}5\\6\end{pmatrix}\)：得 \(c_1=\tfrac12,\ c_0=\tfrac76\)。拟合直线 \(y=\tfrac76+\tfrac12 t\)。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>① 设计矩阵 \(A\) 的<strong>第一列必须是全 1</strong>（对应截距 \(c_0\)），漏了就拟合成过原点的直线。② 解的是正规方程 \(A^\top A\hat x=A^\top b\)，不是原方程 \(A\hat x=b\)（后者无解）。先算 \(A^\top A\) 和 \(A^\top b\) 再解。</div>
+        </div>
+      </details>
+      <details class="ex"><summary><span class="num">例 3</span>投影到二维子空间<span class="chev">▶</span></summary>
+        <div class="sol">
+          <p>已知 \(q_1=\tfrac1{\sqrt2}(1,1,0),\ q_2=\tfrac1{\sqrt2}(0,0,\sqrt2)=(0,0,1)\) 是子空间 \(W\) 的标准正交基。求 \(b=(2,4,3)\) 在 \(W\) 上的投影。</p>
+          <div class="think">思考过程</div>
+          <p>标准正交基下投影 = 各分量独立相加：\(\operatorname{proj}_W b=\langle b,q_1\rangle q_1+\langle b,q_2\rangle q_2\)。\(\langle b,q_1\rangle=\tfrac1{\sqrt2}(2+4)=\tfrac6{\sqrt2}=3\sqrt2\)，\(\langle b,q_2\rangle=3\)。故 \(\operatorname{proj}_W b=3\sqrt2\cdot\tfrac1{\sqrt2}(1,1,0)+3(0,0,1)=(3,3,3)\)。残差 \(b-\hat b=(-1,1,0)\)，验证与 \(q_1,q_2\) 都正交 ✓。</p>
+          <div class="pitfall"><div class="pf-h">⚠ 易错点</div>"各分量独立相加"只在<strong>标准正交</strong>基下成立。若基不正交，必须用矩阵公式 \(P=A(A^\top A)^{-1}A^\top\)，不能简单相加各投影——非正交时各方向会相互"串扰"。先确认基是否标准正交，再决定用哪种算法。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <div class="qz-h">⚡ 知识点速测</div>
+    <p>最小二乘解 \(\hat x\) 使 \(\|A\hat x-b\|\) 最小，其几何特征是？</p>
+    <div class="opt">A. \(A\hat x=b\)　　B. 残差 \(b-A\hat x\) 与 \(\operatorname{Col}A\) 正交　　C. \(\hat x\perp b\)　　D. \(\hat x=\mathbf 0\)</div>
+    <details><summary>查看答案与解析</summary>
+      <div class="ans"><b>B。</b>"最近点"的标志是残差垂直于子空间 \(\operatorname{Col}A\)，由此推出正规方程 \(A^\top A\hat x=A^\top b\)。A 是"恰好有解"的情形（一般超定时做不到，否则就不用最小二乘了）；C、D 都与最优性无关。记住：最小二乘 = 把 \(b\) 投影到列空间，残差正交是它的指纹。</div>
+    </details>
+  </div>
+</section>
+
+<section class="summary-box" id="summary">
+  <h3>本章小结</h3>
+  <ol>
+    <li><strong>内积</strong>（对称 + 线性 + 正定）给出<strong>长度</strong> \(\|x\|=\sqrt{\langle x,x\rangle}\) 与<strong>角度</strong>；<strong>柯西–施瓦茨</strong> \(|\langle x,y\rangle|\le\|x\|\|y\|\) 保证角度有意义，并推出三角不等式。</li>
+    <li><strong>正交</strong>是最好用的几何关系：正交集必无关；标准正交基下"坐标 = 点积"，计算彻底解耦（傅里叶、OFDM）。正交补给出分解 \(V=W\oplus W^\perp\)。</li>
+    <li><strong>Gram–Schmidt</strong>把任意无关组扶正成标准正交基（减去在已正交部分上的投影），并直接产出 <strong>QR 分解</strong>；经典版数值不稳，工程用 MGS/Householder。</li>
+    <li><strong>正交投影</strong>是子空间里的最近点（残差正交）；当 \(W=\operatorname{Col}A\) 即<strong>最小二乘</strong>，正规方程 \(A^\top A\hat x=A^\top b\)——回归、GPS、去噪的统一框架。</li>
+    <li>承上启下：投影/正交是"最优逼近"的语言，而<strong>下一章 SVD</strong> 将告诉我们如何最优地选出投影所用的子空间。</li>
+  </ol>
+</section>
+
+<div class="chap-nav">
+  <a class="prev" href="chapter5.html"><span class="dir">◂ 上一章</span><div class="t">第五章 · 特征值与特征向量</div></a>
+  <a class="next" href="chapter7.html"><span class="dir">下一章 ▸</span><div class="t">第七章 · 谱定理与矩阵分解</div></a>
+</div>
+
+</main>
+</div>
+<div class="chop"><img src="assets/built-by-jamespan.png" alt="Built by JamesPAN · Conçu par JamesPAN"></div>
+</div>
+</body>
+</html>
